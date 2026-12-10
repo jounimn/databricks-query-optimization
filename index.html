@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trilha de otimização de queries</title>
+<meta name="claude:search" content="Trilha de treinamento em português sobre otimização de queries no Databricks, Spark e Power BI, em dez módulos. A pessoa escolhe um perfil, segue um roteiro, lê conceitos com diagramas e lições com código antes e depois, faz exercícios e quizzes e marca o progresso. Página de estudo com menu lateral, blocos de código, glossário e cola rápida.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Plano: caderno técnico de operação. Menu lateral fixo com a trilha; coluna de leitura de ~70 caracteres;
+   código sempre em pares Antes/Depois; uma faixa com os quatro pontos de custo abre cada módulo. */
+:root{
+  --fundo:#f1f4f3; --papel:#ffffff; --tinta:#13201e; --suave:#586a66; --linha:#d5dedb;
+  --acento:#0c6f63; --acento-fraco:#dcefeb; --ruim:#a8432b; --ruim-fraco:#f7e6e0; --bom:#1d7446; --bom-fraco:#e0f1e7;
+  --codigo:#f6f8f7; --aviso:#8a5a00; --aviso-fraco:#fbf0d5;
+  --display:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --corpo:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --fundo:#0e1413; --papel:#161f1e; --tinta:#e3ebe8; --suave:#93a6a1; --linha:#2a3836;
+  --acento:#55c4b2; --acento-fraco:#17322e; --ruim:#ee8f76; --ruim-fraco:#33201a; --bom:#6fcf97; --bom-fraco:#17301f;
+  --codigo:#111918; --aviso:#e6b655; --aviso-fraco:#2f2714;}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --fundo:#0e1413; --papel:#161f1e; --tinta:#e3ebe8; --suave:#93a6a1; --linha:#2a3836;
+  --acento:#55c4b2; --acento-fraco:#17322e; --ruim:#ee8f76; --ruim-fraco:#33201a; --bom:#6fcf97; --bom-fraco:#17301f;
+  --codigo:#111918; --aviso:#e6b655; --aviso-fraco:#2f2714;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fundo);color:var(--tinta);font:16px/1.6 var(--corpo);-webkit-text-size-adjust:100%}
+a{color:var(--acento)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.casca{display:grid;grid-template-columns:292px minmax(0,1fr);min-height:100vh}
+.lateral{background:var(--papel);border-right:1px solid var(--linha);padding:22px 16px 28px;position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}
+.marca{font:600 21px/1.15 var(--display);letter-spacing:.01em;margin:0 6px 4px;text-wrap:balance}
+.marca small{display:block;font:400 13px/1.4 var(--corpo);color:var(--suave);margin-top:5px;letter-spacing:0}
+.rotulo{font:500 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--suave);margin:22px 6px 8px}
+.perfis{display:flex;flex-wrap:wrap;gap:6px;margin:0 4px}
+.perfil{border:1px solid var(--linha);background:transparent;border-radius:999px;padding:5px 11px;font-size:13.5px;cursor:pointer}
+.perfil[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:var(--papel);font-weight:500}
+.barra{height:6px;background:var(--linha);border-radius:3px;margin:12px 6px 4px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--acento);transition:width .3s}
+.barra-txt{font-size:12.5px;color:var(--suave);margin:0 6px;font-variant-numeric:tabular-nums}
+.nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.nav a{display:grid;grid-template-columns:30px 1fr 18px;gap:6px;align-items:baseline;padding:7px 8px;border-radius:7px;text-decoration:none;color:var(--tinta);font-size:14.5px;line-height:1.35}
+.nav a:hover{background:var(--fundo)}
+.nav a[aria-current="page"]{background:var(--acento-fraco);font-weight:500}
+.nav .n{font:500 12.5px/1.6 var(--mono);color:var(--suave)}
+.nav .ok{font-size:13px;color:var(--bom);font-weight:600}
+.nav li.fora a{color:var(--suave)}
+.nav li.fora .n::after{content:""}
+
+.conteudo{padding:34px clamp(16px,4vw,56px) 80px;min-width:0}
+.coluna{max-width:860px;margin:0 auto}
+.olho{font:500 12.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--acento);margin:0 0 10px}
+h1{font:600 clamp(28px,4.4vw,40px)/1.12 var(--display);margin:0 0 12px;text-wrap:balance;letter-spacing:.005em}
+h2{font:600 23px/1.2 var(--display);margin:40px 0 10px;text-wrap:balance}
+h3{font:600 19px/1.25 var(--display);margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 12px;max-width:70ch}
+.abre{font-size:18px;line-height:1.55;color:var(--tinta);max-width:66ch}
+code{font:.9em var(--mono);background:var(--codigo);border:1px solid var(--linha);border-radius:4px;padding:.05em .35em;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chip{font:500 12.5px/1 var(--mono);border:1px solid var(--linha);border-radius:6px;padding:6px 9px;background:var(--papel);color:var(--suave)}
+.chip b{color:var(--tinta);font-weight:500}
+
+.custos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:22px 0 6px;border:1px solid var(--linha);border-radius:10px;overflow:hidden;background:var(--papel)}
+.custo{padding:11px 12px 12px;border-right:1px solid var(--linha);position:relative;min-width:0}
+.custo:last-child{border-right:0}
+.custo b{display:block;font:600 14.5px/1.2 var(--display);letter-spacing:.02em}
+.custo span{display:block;font-size:12.5px;line-height:1.35;color:var(--suave);margin-top:3px}
+.custo.ativo{background:var(--acento-fraco)}
+.custo.ativo b{color:var(--acento)}
+.custo.ativo::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acento)}
+.custos-leg{font-size:12.5px;color:var(--suave);margin:0 0 8px}
+
+.licao{background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:22px clamp(14px,3vw,26px) 20px;margin:18px 0}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0 12px}
+.bloco{border:1px solid var(--linha);border-radius:9px;overflow:hidden;background:var(--codigo);min-width:0;margin:14px 0 12px}
+.par .bloco{margin:0}
+.bloco header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px 7px 12px;border-bottom:1px solid var(--linha);font:500 12.5px/1.2 var(--mono);letter-spacing:.03em;background:var(--papel)}
+.bloco.antes header{color:var(--ruim);box-shadow:inset 4px 0 0 var(--ruim)}
+.bloco.depois header{color:var(--bom);box-shadow:inset 4px 0 0 var(--bom)}
+.bloco pre{margin:0;padding:12px 14px;overflow-x:auto;font:13px/1.55 var(--mono);tab-size:2}
+.bloco pre .c{color:var(--suave);font-style:italic}
+.copiar{border:1px solid var(--linha);background:transparent;border-radius:5px;padding:3px 8px;font:12px var(--mono);cursor:pointer;color:var(--suave)}
+.copiar:hover{color:var(--tinta);border-color:var(--suave)}
+.porque{border-left:3px solid var(--acento);padding:2px 0 2px 14px;margin:14px 0 4px}
+.porque b{font:600 12.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--acento);display:block;margin-bottom:5px}
+.porque p{margin:0}
+.nota{background:var(--aviso-fraco);border-radius:8px;padding:10px 14px;margin:12px 0 4px;font-size:15px}
+.nota b{color:var(--aviso)}
+.rolagem{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--linha)}
+th{font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--suave);white-space:nowrap}
+td:first-child{font-weight:500}
+ul.pontos,ol.pontos{margin:8px 0 10px;padding-left:22px;max-width:70ch}
+ul.pontos li,ol.pontos li{margin:4px 0}
+
+.quiz{margin:30px 0 0}
+.pergunta{background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:18px clamp(14px,3vw,24px);margin:12px 0}
+.pergunta p.q{font-weight:500;margin-bottom:10px}
+.opcoes{display:grid;gap:7px}
+.opcao{text-align:left;border:1px solid var(--linha);background:var(--fundo);border-radius:8px;padding:9px 12px;cursor:pointer;font-size:15px;line-height:1.4}
+.opcao:hover:not(:disabled){border-color:var(--acento)}
+.opcao:disabled{cursor:default;opacity:.75}
+.opcao.certa{background:var(--bom-fraco);border-color:var(--bom);opacity:1}
+.opcao.errada{background:var(--ruim-fraco);border-color:var(--ruim);opacity:1}
+.resposta{margin:10px 0 0;font-size:15px;display:none}
+.resposta.mostra{display:block}
+.resposta b.v{color:var(--bom)} .resposta b.x{color:var(--ruim)}
+.rodape-mod{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:30px 0 0;padding-top:20px;border-top:1px solid var(--linha)}
+.btn{border:1px solid var(--acento);background:var(--acento);color:var(--papel);border-radius:8px;padding:9px 16px;font-weight:500;cursor:pointer;text-decoration:none;display:inline-block;font-size:15px}
+.btn.sec{background:transparent;color:var(--acento)}
+.btn.feito{background:var(--bom-fraco);border-color:var(--bom);color:var(--bom)}
+.cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.cartao{background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:14px 16px}
+.cartao h3{font-size:17px;margin-bottom:4px}
+.cartao p{font-size:14.5px;color:var(--suave);margin:0 0 8px}
+.cartao .seq{font:500 13px/1.5 var(--mono);color:var(--acento)}
+.lista-mod{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.lista-mod a{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:baseline;background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:12px 14px;text-decoration:none;color:var(--tinta)}
+.lista-mod a:hover{border-color:var(--acento)}
+.lista-mod .n{font:600 22px/1 var(--display);color:var(--acento)}
+.lista-mod span{display:block;font-size:14px;color:var(--suave)}
+.check{list-style:none;padding:0;margin:8px 0 14px;max-width:70ch}
+.check li{padding:5px 0 5px 28px;position:relative}
+.check li::before{content:"";position:absolute;left:2px;top:10px;width:14px;height:14px;border:1.5px solid var(--suave);border-radius:3px}
+
+figure{margin:16px 0 14px}
+figure img{display:block;width:100%;height:auto;border-radius:12px}
+figcaption{font-size:13.5px;color:var(--suave);margin-top:7px;max-width:72ch}
+.conceito{margin:26px 0 8px}
+.conceito h2{margin-top:0}
+.metas{background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:16px clamp(14px,3vw,24px) 12px;margin:18px 0 6px}
+.metas b.r,.passos b.r,.conferir b.r,.leve b.r{font:600 12.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--acento);display:block;margin-bottom:8px}
+.metas ul{margin:0;padding-left:20px}
+.passos{margin:16px 0 6px}
+.passos ol{margin:0;padding-left:22px;max-width:70ch}
+.passos li{margin:5px 0}
+.conferir{background:var(--bom-fraco);border-radius:8px;padding:11px 14px 10px;margin:14px 0 4px;font-size:15px}
+.conferir b.r{color:var(--bom);margin-bottom:5px}
+.conferir p{margin:0}
+.exercicio{background:var(--papel);border:1px solid var(--linha);border-left:4px solid var(--acento);border-radius:12px;padding:20px clamp(14px,3vw,26px) 16px;margin:14px 0}
+details{margin:12px 0 4px}
+summary{cursor:pointer;font-weight:500;color:var(--acento);padding:6px 0}
+.leve{border-top:1px solid var(--linha);margin:30px 0 0;padding-top:18px}
+.leve ul{margin:0;padding-left:20px}
+.leve li{margin:3px 0;font-weight:500}
+.rota{list-style:none;margin:18px 0;padding:0;position:relative}
+.rota::before{content:"";position:absolute;left:21px;top:10px;bottom:10px;width:2px;background:var(--linha)}
+.rota li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;margin:0 0 14px;position:relative}
+.rota .bola{width:44px;height:44px;border-radius:50%;background:var(--papel);border:2px solid var(--acento);display:grid;place-items:center;font:600 17px/1 var(--display);color:var(--acento);z-index:1}
+.rota li.ok .bola{background:var(--acento);color:var(--papel)}
+.rota a.cx{display:block;background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:12px 16px;text-decoration:none;color:var(--tinta)}
+.rota a.cx:hover{border-color:var(--acento)}
+.rota .tt{font:600 17px/1.25 var(--display);display:block}
+.rota .pq{display:block;font-size:14.5px;margin-top:3px}
+.rota .mt{display:block;font:500 12.5px/1.5 var(--mono);color:var(--suave);margin-top:6px}
+dl.glos{margin:14px 0}
+dl.glos dt{font-weight:600;margin-top:14px}
+dl.glos dd{margin:2px 0 0;max-width:70ch;color:var(--tinta)}
+.links-lat{display:flex;flex-direction:column;gap:4px;margin:0 6px;font-size:14px}
+
+@media (max-width:860px){
+  .casca{grid-template-columns:minmax(0,1fr)}
+  .lateral{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--linha);padding:16px 12px 12px}
+  .nav{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:6px;scroll-snap-type:x proximity}
+  .nav li{flex:0 0 auto;scroll-snap-align:start}
+  .nav a{grid-template-columns:auto auto auto;border:1px solid var(--linha);white-space:nowrap}
+  .conteudo{padding-top:24px}
+  .par{grid-template-columns:minmax(0,1fr)}
+  .custos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .custo:nth-child(2){border-right:0}
+  .custo:nth-child(-n+2){border-bottom:1px solid var(--linha)}
+}
+</style>
+</head>
+<body>
+<div class="casca">
+  <aside class="lateral" aria-label="Trilha">
+    <p class="marca">Trilha de otimização de queries<small>Databricks, Spark e Power BI para as áreas que consomem dados</small></p>
+    <p class="rotulo" id="rot-perfil">Seu perfil</p>
+    <div class="perfis" role="group" aria-labelledby="rot-perfil" id="perfis"></div>
+    <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+    <p class="barra-txt" id="barra-txt"></p>
+    <p class="rotulo">Módulos</p>
+    <ul class="nav" id="nav"></ul>
+    <p class="rotulo">Material</p>
+    <div class="links-lat" id="links"></div>
+  </aside>
+  <main class="conteudo"><div class="coluna" id="vista"></div></main>
+</div>
+<script>
+
+const CUSTOS = [
+  {id:"scan", nome:"Leitura", desc:"bytes e arquivos lidos do storage"},
+  {id:"shuffle", nome:"Shuffle", desc:"linhas trocando de máquina em JOIN e GROUP BY"},
+  {id:"driver", nome:"Driver", desc:"dados trazidos ao nó que coordena"},
+  {id:"ocio", nome:"Ociosidade", desc:"compute ligado esperando"}
+];
+const PERFIS = [
+  {id:"sql", nome:"Analista SQL", desc:"Escreve SELECT, JOIN e GROUP BY no editor SQL ou no DBeaver.", trilha:[0,1,2,3,9]},
+  {id:"nb", nome:"Notebooks", desc:"Usa PySpark ou Pandas em notebook.", trilha:[0,1,2,3,4,5,6]},
+  {id:"pbi", nome:"Power BI", desc:"Constrói modelos e relatórios sobre o Databricks.", trilha:[0,1,2,7,9]},
+  {id:"dono", nome:"Dono de dados", desc:"Mantém tabelas e rotinas da área.", trilha:[0,1,2,3,4,5,6,7,8,9]}
+];
+const MODULOS = [
+{n:0, titulo:"Por que o cluster fica disputado", nb:null, custos:["scan","shuffle","driver","ocio"],
+ abre:"Um cluster compartilhado fica disputado por três causas: leitura de dados que ninguém vai usar, carga rodando no compute errado e trabalho repetido.",
+ licoes:[
+  {t:"Onde o recurso é gasto", p:"Toda query no Spark passa por quatro pontos de custo. Otimizar é reduzir um deles. A faixa no topo de cada módulo mostra qual ponto ele ataca.",
+   tabela:{cab:["Ponto de custo","Sintoma","Módulo"], lin:[
+    ["Leitura","Query lenta mesmo devolvendo poucas linhas","2"],
+    ["Shuffle","Estágios longos; uma tarefa muito mais lenta que as outras","3"],
+    ["Driver","O notebook de todos trava; erro de memória do driver","4"],
+    ["Ociosidade","DBUs cobradas sem query rodando","6 e 8"]]}},
+  {t:"Cada carga no seu compute", p:"A Databricks recomenda serverless quando a carga é suportada e desaconselha jobs em compute all-purpose: o compute de jobs encerra ao fim da execução e é cobrado em outra tarifa.",
+   tabela:{cab:["Carga","Onde rodar","Onde não rodar"], lin:[
+    ["Exploração em notebook","All-purpose compartilhado ou notebook serverless","SQL warehouse de produção do BI"],
+    ["Rotina agendada","Job em jobs compute ou serverless","All-purpose compartilhado"],
+    ["Power BI, DBeaver, SQL ad hoc","SQL warehouse, de preferência serverless","Cluster de notebooks"],
+    ["Extração por API","Job pequeno, de um nó, ou serverless","Cluster grande compartilhado"]]}},
+  {t:"O que treinamento não resolve", p:"Dar autonomia às áreas aumenta o número de pessoas rodando queries. Sem os controles abaixo, que dependem de quem administra o workspace, a disputa tende a piorar depois do treinamento.",
+   lista:["Políticas de compute que limitem tamanho e forcem auto-encerramento.","Rotinas agendadas fora do all-purpose compartilhado.","Warehouse de BI separado do warehouse de exploração.","Timeout de statement no warehouse, para query esquecida não segurar a fila.","Tag de área em clusters, warehouses e jobs, para ratear custo.","Camada gold por área, para ninguém precisar consultar a tabela bruta."]}
+ ],
+ quiz:[
+  {q:"Uma rotina diária de 40 minutos roda num cluster all-purpose compartilhado. Qual mudança ajuda mais?", o:["Aumentar o cluster compartilhado","Transformar em Job, em jobs compute ou serverless","Rodar a rotina de madrugada, manualmente"], c:1, e:"O compute de jobs liga, executa e desliga, com tarifa própria. A rotina deixa de competir com quem explora dados."},
+  {q:"Uma query levou 5 minutos: 4 min 30 s em fila e 30 s executando. O que olhar primeiro?", o:["O plano de execução, para reescrever o SQL","A concorrência no warehouse naquele horário","O tipo das colunas da tabela"], c:1, e:"Tempo em fila é falta de capacidade no momento, não problema do SQL. Reescrever a query não reduz a fila."},
+  {q:"Um cluster all-purpose ligado, sem ninguém usando, custa:", o:["Nada, porque não há query","Uma fração, proporcional à CPU usada","O mesmo que se estivesse trabalhando"], c:2, e:"A cobrança é pelo tempo ligado. Por isso o auto-encerramento importa."}
+ ]},
+{n:1, titulo:"Diagnosticar antes de otimizar", nb:"01_diagnostico", custos:["scan","shuffle","driver","ocio"],
+ abre:"Toda otimização começa por três números: quanto a consulta leu, quanto devolveu e quanto tempo esperou em fila. Sem eles, reescrever SQL é chute.",
+ licoes:[
+  {t:"Antes de rodar: o plano", p:"<code>EXPLAIN FORMATTED</code> mostra o plano sem executar. Leia de baixo para cima. As duas consultas abaixo fazem a mesma pergunta; só na segunda o filtro de data chega à leitura.",
+   antes:{rot:"Filtro não chega à leitura", code:`EXPLAIN FORMATTED
+SELECT fila, count(*) AS chamadas
+FROM chamadas
+WHERE date_format(dt_inicio, 'yyyy-MM') = '2026-10'
+  AND canal = 'voz'
+GROUP BY fila`},
+   depois:{rot:"Filtro chega à leitura", code:`EXPLAIN FORMATTED
+SELECT fila, count(*) AS chamadas
+FROM chamadas
+WHERE data_ref >= DATE'2026-10-01'
+  AND data_ref <  DATE'2026-11-01'
+  AND canal = 'voz'
+GROUP BY fila`},
+   tabela:{cab:["No plano","Significa","Bom sinal"], lin:[
+    ["ReadSchema","Colunas lidas do arquivo","Só as colunas usadas"],
+    ["PushedFilters","Filtros aplicados já na leitura","O filtro de data aparece aqui"],
+    ["Exchange","Shuffle","Poucos, e depois dos filtros"],
+    ["BroadcastHashJoin","Join com um lado pequeno","Aparece quando há uma dimensão"]]}},
+  {t:"Depois de rodar: o que aconteceu", p:"Em SQL warehouse: Query History, clique na query, See query profile. Em notebook de cluster: expanda Spark Jobs abaixo da célula e abra a aba SQL / DataFrame da Spark UI.",
+   tabela:{cab:["Métrica","Pergunta","Se estiver ruim"], lin:[
+    ["Linhas lidas e devolvidas","Li 50 milhões para devolver 12?","Filtrar antes; usar tabela agregada"],
+    ["Arquivos lidos e pulados","O filtro pulou arquivos?","Filtrar pela coluna de clustering, sem função"],
+    ["Bytes de shuffle","Quanto dado trocou de máquina?","Agregar antes do join"],
+    ["Spill para disco","Faltou memória numa etapa?","Reduzir linhas e colunas antes do join"],
+    ["Tempo em fila","A query esperou recurso?","É concorrência: módulos 0 e 8"]]}},
+  {t:"Três regras de medição", lista:["Compare resultados antes de comparar tempos. Otimização que muda o número é erro.","Rode cada versão duas vezes. A primeira inclui aquecimento de cache.","Em cluster disputado, prefira bytes lidos e arquivos pulados a segundos: essas métricas não dependem dos vizinhos."],
+   code:{rot:"medir(): executa tudo sem trazer linhas ao driver", code:`def medir(nome, df):
+    inicio = time.time()
+    df.write.format("noop").mode("overwrite").save()
+    print(f"{nome:<52} {time.time() - inicio:7.1f} s")`}}
+ ],
+ quiz:[
+  {q:"Em cluster disputado, qual métrica compara melhor duas versões de uma query?", o:["Segundos de execução","Bytes lidos e arquivos pulados","Número de linhas do SQL"], c:1, e:"Tempo varia com a carga dos vizinhos. Bytes lidos e arquivos pulados dependem só da query e da tabela."},
+  {q:"A versão nova ficou 4 vezes mais rápida, mas o total difere do original. O que fazer?", o:["Adotar: a diferença deve ser arredondamento","Descobrir a diferença antes de qualquer outra coisa","Rodar de novo até os números baterem"], c:1, e:"Resultado igual é pré-requisito. Uma versão rápida com número diferente tem um erro em uma das duas."},
+  {q:"No plano, onde você confirma que o filtro de data foi aplicado na leitura?", o:["Em Exchange","Em PushedFilters","Em HashAggregate"], c:1, e:"PushedFilters lista os filtros entregues à leitura do arquivo. Se a data não está lá, a tabela é lida inteira."}
+ ]},
+{n:2, titulo:"Ler menos dados", nb:"02_ler_menos", custos:["scan"],
+ abre:"As tabelas ficam em arquivos colunares, e cada arquivo guarda o mínimo e o máximo de cada coluna. Disso saem duas regras: pedir menos colunas e filtrar direto na coluna.",
+ licoes:[
+  {t:"Colunas nomeadas em vez de SELECT *", 
+   antes:{rot:"Antes", code:`SELECT *
+FROM chamadas
+WHERE data_ref >= DATE'2026-06-01'`},
+   depois:{rot:"Depois", code:`SELECT id_chamada, data_ref, fila,
+       canal, status, tma_seg
+FROM chamadas
+WHERE data_ref >= DATE'2026-06-01'`},
+   porque:"Com colunas nomeadas o motor nem abre os blocos das outras colunas. Na base de treino, <code>observacao</code> tem 256 caracteres por linha e vem junto em todo <code>SELECT *</code>. No Power BI em Import o custo se repete a cada refresh."},
+  {t:"Filtro que pula arquivos",
+   antes:{rot:"Antes: lê tudo", code:`SELECT count(*) FROM chamadas
+WHERE year(dt_inicio) = 2026
+  AND month(dt_inicio) = 10`},
+   depois:{rot:"Depois: pula arquivos", code:`SELECT count(*) FROM chamadas
+WHERE data_ref >= DATE'2026-10-01'
+  AND data_ref <  DATE'2026-11-01'`},
+   porque:"Com intervalo direto na coluna, o motor compara o pedido com o mínimo e o máximo de cada arquivo e descarta arquivos sem abrir. Com a coluna dentro de uma função, precisa ler cada linha.",
+   tabela:{cab:["Em vez de","Escreva"], lin:[
+    ["year(data_ref) = 2026","data_ref >= DATE'2026-01-01' AND data_ref < DATE'2027-01-01'"],
+    ["date_format(dt, 'yyyy-MM') = '2026-10'","dt >= '2026-10-01' AND dt < '2026-11-01'"],
+    ["datediff(current_date(), data_ref) <= 7","data_ref >= current_date() - INTERVAL 7 DAYS"],
+    ["upper(status) = 'RESOLVIDA'","status = 'resolvida' (padronize na carga)"],
+    ["valor * 1.1 > 1000","valor > 1000 / 1.1"]]}},
+  {t:"LIMIT não é desconto",
+   antes:{rot:"Antes: ordena a tabela inteira", code:`SELECT id_chamada, dt_inicio, fila
+FROM chamadas
+ORDER BY dt_inicio DESC
+LIMIT 10`},
+   depois:{rot:"Depois: filtra, depois ordena", code:`SELECT id_chamada, dt_inicio, fila
+FROM chamadas
+WHERE data_ref >= DATE'2026-11-29'
+ORDER BY dt_inicio DESC
+LIMIT 10`},
+   porque:"<code>LIMIT</code> sozinho é barato. Com <code>ORDER BY</code>, agregação ou <code>DISTINCT</code> antes, a tabela inteira é processada para sobrarem 10 linhas."},
+  {t:"Desenvolva numa fatia", p:"Enquanto a lógica ainda muda, trabalhe em um dia de dados. Rode completo uma vez, no final.",
+   code:{rot:"Fatia de desenvolvimento", code:`CREATE OR REPLACE TEMP VIEW chamadas_dev AS
+SELECT id_chamada, id_cliente, data_ref, fila, canal, status, tma_seg, nota_csat
+FROM chamadas
+WHERE data_ref = DATE'2026-11-10'`},
+   nota:"<b>Antes de varrer a tabela</b> para saber tamanho ou período, use <code>DESCRIBE DETAIL chamadas</code>: tamanho, arquivos e colunas de clustering, sem ler nenhuma linha."}
+ ],
+ quiz:[
+  {q:"Qual filtro permite ao motor pular arquivos numa tabela organizada por data_ref?", o:["CAST(data_ref AS STRING) LIKE '2026-10%'","month(data_ref) = 10 AND year(data_ref) = 2026","data_ref >= DATE'2026-10-01' AND data_ref < DATE'2026-11-01'"], c:2, e:"Só a comparação direta da coluna com constantes pode ser checada contra o mínimo e o máximo de cada arquivo."},
+  {q:"Em coluna timestamp, o que BETWEEN '2026-10-01' AND '2026-10-31' deixa de fora?", o:["Nada","O dia 1º de outubro","As chamadas do dia 31 depois da meia-noite"], c:2, e:"'2026-10-31' vira 31/10 às 00:00. Use início inclusivo e fim exclusivo: < '2026-11-01'."},
+  {q:"Quando SELECT * é aceitável?", o:["Com LIMIT pequeno, para olhar o dado","Em views consumidas pelo Power BI","Sempre que a tabela tiver clustering"], c:0, e:"Para inspecionar algumas linhas, sim. Em view ou relatório, cada coluna extra é lida e trafegada em toda execução."}
+ ]},
+{n:3, titulo:"Joins e agregações", nb:"03_joins_agregacoes", custos:["shuffle"],
+ abre:"JOIN, GROUP BY, DISTINCT e funções de janela redistribuem linhas entre máquinas. Quanto menos linhas e colunas chegam a essa etapa, menos custa. Dois erros deste módulo também devolvem número errado.",
+ licoes:[
+  {t:"Join que multiplica linhas", p:"Um cliente tem várias chamadas e várias faturas. Juntar as duas tabelas pelo cliente cria uma linha por par: 30 chamadas e 20 faturas viram 600 linhas.",
+   antes:{rot:"Antes: número inflado", code:`SELECT cl.segmento,
+       count(c.id_chamada) AS chamadas,
+       sum(f.valor)        AS faturamento
+FROM clientes cl
+JOIN chamadas c ON c.id_cliente = cl.id_cliente
+JOIN faturas  f ON f.id_cliente = cl.id_cliente
+GROUP BY cl.segmento`},
+   depois:{rot:"Depois: cada fato no grão do cliente", code:`WITH ch AS (
+  SELECT id_cliente, count(*) AS chamadas
+  FROM chamadas WHERE id_cliente <> -1
+  GROUP BY id_cliente),
+ft AS (
+  SELECT id_cliente, sum(valor) AS faturamento
+  FROM faturas GROUP BY id_cliente)
+SELECT cl.segmento,
+       sum(ch.chamadas)    AS chamadas,
+       sum(ft.faturamento) AS faturamento
+FROM clientes cl
+LEFT JOIN ch ON ch.id_cliente = cl.id_cliente
+LEFT JOIN ft ON ft.id_cliente = cl.id_cliente
+GROUP BY cl.segmento`},
+   porque:"Cada fato tem seu grão. Para cruzar dois fatos, leve os dois ao mesmo grão antes do join. Para desconfiar: se o resultado do join tem mais linhas que a maior das tabelas, há multiplicação."},
+  {t:"LEFT JOIN com filtro no WHERE",
+   antes:{rot:"Antes: atendentes sem chamada somem", code:`SELECT a.id_atendente, count(c.id_chamada)
+FROM atendentes a
+LEFT JOIN chamadas c
+       ON c.id_atendente = a.id_atendente
+WHERE c.fila = 'ouvidoria'
+GROUP BY a.id_atendente`},
+   depois:{rot:"Depois: todos permanecem", code:`SELECT a.id_atendente, count(c.id_chamada)
+FROM atendentes a
+LEFT JOIN chamadas c
+       ON c.id_atendente = a.id_atendente
+      AND c.fila = 'ouvidoria'
+GROUP BY a.id_atendente`},
+   porque:"No <code>LEFT JOIN</code>, quem não tem par fica com <code>NULL</code> na direita. O <code>WHERE</code> descarta justamente essas linhas. No teste, a versão com <code>WHERE</code> devolveu 722 dos 2.000 atendentes."},
+  {t:"Última versão de cada registro",
+   antes:{rot:"Antes: lê a tabela duas vezes", code:`SELECT b.id_chamada, b.status
+FROM chamadas_bruta b
+JOIN (SELECT id_chamada,
+             max(carregado_em) AS ultima
+      FROM chamadas_bruta
+      GROUP BY id_chamada) u
+  ON u.id_chamada = b.id_chamada
+ AND u.ultima = b.carregado_em`},
+   depois:{rot:"Depois: uma leitura", code:`-- poucas colunas
+SELECT id_chamada,
+       max_by(status, carregado_em) AS status
+FROM chamadas_bruta
+GROUP BY id_chamada
+
+-- linha inteira
+SELECT * FROM chamadas_bruta
+QUALIFY row_number() OVER (
+  PARTITION BY id_chamada
+  ORDER BY carregado_em DESC) = 1`},
+   porque:"Deduplicação é trabalho da carga. Se cada relatório deduplica a tabela bruta, o cluster paga esse shuffle dezenas de vezes por dia."},
+  {t:"Chave coringa e hábitos baratos", p:"Na base de treino, 15% das chamadas têm <code>id_cliente = -1</code>, valor que não existe nas outras tabelas. Filtre antes do join valores que não podem casar: <code>NULL</code>, <code>-1</code>, <code>0</code>, <code>'N/A'</code>.",
+   tabela:{cab:["Situação","Prefira","Motivo"], lin:[
+    ["Contagem distinta em exploração","approx_count_distinct(x)","Resumo de tamanho fixo por grupo; erro padrão de 5%"],
+    ["Existe pelo menos um","WHERE EXISTS (...)","Não monta todos os pares para descartar depois"],
+    ["Conjuntos sem repetição entre si","UNION ALL","UNION faz um DISTINCT sobre tudo"],
+    ["Valor anterior, acumulado, ranking","lag(), sum() OVER, row_number()","Lê a tabela uma vez, sem self-join"]]}}
+ ],
+ quiz:[
+  {q:"Um cliente tem 30 chamadas e 20 faturas. Quantas linhas ele gera num join direto das duas tabelas pelo cliente?", o:["50","30","600"], c:2, e:"Cada chamada casa com cada fatura: 30 × 20. Somas e contagens sobre esse resultado saem infladas."},
+  {q:"Num LEFT JOIN, uma condição sobre a tabela da direita colocada no WHERE:", o:["Deixa a query mais rápida, sem mudar o resultado","Transforma o join em INNER","É ignorada pelo otimizador"], c:1, e:"As linhas sem par têm NULL na direita e não passam no WHERE. A condição vai no ON."},
+  {q:"15% das linhas têm a chave -1, que não existe na outra tabela. O que fazer?", o:["Filtrar essas linhas antes do join","Aumentar o número de partições de shuffle","Forçar broadcast da tabela grande"], c:0, e:"Elas não vão casar com nada. Levá-las ao join é shuffle sem resultado e concentra carga numa tarefa só."}
+ ]},
+{n:4, titulo:"Notebooks PySpark e Pandas", nb:"04_notebooks_pyspark", custos:["driver"],
+ abre:"Num cluster compartilhado o driver é de todos: um toPandas() numa tabela grande trava também o notebook dos colegas. O trabalho pesado fica nos executores; o driver só coordena.",
+ licoes:[
+  {t:"Cada ação recalcula tudo", p:"Um DataFrame é uma receita, não um resultado. <code>count()</code>, <code>display()</code>, <code>collect()</code> e <code>write</code> executam a receita do zero, cada um.",
+   antes:{rot:"Antes: três execuções completas", code:`n = resumo.count()
+top = (resumo.orderBy(F.desc("chamadas"))
+       .limit(10).collect())
+por_seg = (resumo.groupBy("segmento")
+           .count().collect())`},
+   depois:{rot:"Depois: materializa uma vez", code:`(resumo.write.mode("overwrite")
+ .saveAsTable("tmp_resumo_cliente"))
+r = spark.table("tmp_resumo_cliente")
+n = r.count()
+top = r.orderBy(F.desc("chamadas")).limit(10).collect()
+por_seg = r.groupBy("segmento").count().collect()`},
+   porque:"Use <code>cache()</code> só quando o resultado cabe com folga, é reutilizado várias vezes na sessão e você chama <code>unpersist()</code> ao terminar. A memória do cache é dos executores de todos."},
+  {t:"Traga a resposta, não a tabela",
+   antes:{rot:"Antes: tabela inteira no driver", code:`pdf = spark.table("chamadas").toPandas()
+tma = pdf.groupby("fila")["tma_seg"].mean()`},
+   depois:{rot:"Depois: o driver recebe 5 linhas", code:`tma = (spark.table("chamadas")
+       .groupBy("fila")
+       .agg(F.avg("tma_seg").alias("tma"))
+       .toPandas())`},
+   porque:"<code>collect()</code> e <code>toPandas()</code> copiam todas as linhas para a memória do driver. Reduza no Spark e traga só o resultado. Para testar se há linhas, use <code>df.isEmpty()</code>."},
+  {t:"Função nativa antes de UDF",
+   antes:{rot:"Antes: UDF Python, linha a linha", code:`@F.udf("string")
+def faixa_tma(tma):
+    if tma < 180: return "curta"
+    if tma < 600: return "média"
+    return "longa"
+
+df.withColumn("faixa", faixa_tma("tma_seg"))`},
+   depois:{rot:"Depois: expressão nativa", code:`faixa = (F.when(F.col("tma_seg") < 180, "curta")
+          .when(F.col("tma_seg") < 600, "média")
+          .otherwise("longa"))
+
+df.withColumn("faixa", faixa)`},
+   porque:"A UDF tira cada linha do motor, envia a um processo Python e traz de volta. Em duas execuções do teste local, a UDF levou 1,8 s e 2,7 s; a versão nativa, 0,3 s e 0,5 s. Sem função nativa, a ordem é <code>pandas_udf</code> e só então UDF comum."},
+  {t:"Coluna inteira em vez de loop",
+   tabela:{cab:["Hábito","Problema","Troque por"], lin:[
+    ["for _, linha in pdf.iterrows()","Uma operação Python por linha","pdf[\"a\"] + pdf[\"b\"]"],
+    ["withColumn dentro de for","Cada chamada engorda o plano","withColumns({...}) ou um select"],
+    ["repartition(1) em dado grande","Tudo numa única tarefa","Exportar só resultado pequeno e agregado"],
+    ["Fixar spark.sql.shuffle.partitions","Compete com a execução adaptativa","Deixar o padrão"]]},
+   nota:"<b>Etiqueta de cluster compartilhado:</b> terminou, desanexe o notebook; apague tabelas temporárias; rotina diária vira Job; célula demorando muito além do esperado, cancele e olhe o plano."}
+ ],
+ quiz:[
+  {q:"Quantas vezes a agregação é executada em: df.count(); display(df); df.write.saveAsTable(...)?", o:["Uma","Duas","Três"], c:2, e:"Cada ação executa a receita do zero. Materialize uma vez se for reutilizar."},
+  {q:"Onde ficam os dados depois de um toPandas()?", o:["Distribuídos nos executores","Na memória do driver","No storage, em arquivo temporário"], c:1, e:"No driver, que é compartilhado por todos os notebooks do cluster."},
+  {q:"Qual a ordem de preferência para transformar uma coluna?", o:["UDF Python, pandas_udf, função nativa","Função nativa, pandas_udf, UDF Python","pandas_udf, função nativa, UDF Python"], c:1, e:"Nativas rodam dentro do motor. pandas_udf processa em lotes. UDF comum processa linha a linha."}
+ ]},
+{n:5, titulo:"Importação inteligente", nb:"05_importacao_inteligente", custos:["scan","shuffle"],
+ abre:"Uma carga bem feita paga uma vez o custo que, mal feita, cada consumidor paga todo dia. Quatro princípios: ler o arquivo bruto uma vez, tipar na carga, carregar só o novo e organizar a tabela para quem lê.",
+ licoes:[
+  {t:"Schema declarado e conversão tolerante",
+   antes:{rot:"Antes: duas leituras, tipos errados", code:`df = (spark.read
+      .option("header", True)
+      .option("sep", ";")
+      .option("inferSchema", True)
+      .csv(caminho))
+# datas dd/MM/yyyy e valores 1.234,56
+# continuam como texto`},
+   depois:{rot:"Depois: uma leitura, tipos explícitos", code:`bruto = (spark.read.option("header", True)
+         .option("sep", ";").schema(schema_texto)
+         .csv(caminho))
+
+tipado = bruto.select(
+  "id_fatura",
+  F.to_date(F.try_to_timestamp(
+      "dt_emissao", F.lit("dd/MM/yyyy"))
+  ).alias("dt_emissao"),
+  F.expr("""try_cast(replace(replace(
+      valor, '.', ''), ',', '.')
+      AS DECIMAL(12, 2))""").alias("valor"))`},
+   porque:"<code>try_to_timestamp</code> e <code>try_cast</code> devolvem <code>NULL</code> quando o valor não converte, em vez de derrubar a carga. Conte os nulos depois: é o indicador de qualidade da carga."},
+  {t:"Carregar só o novo",
+   tabela:{cab:["Origem","Ferramenta","Como sabe o que é novo"], lin:[
+    ["Pasta com milhares de arquivos","COPY INTO","Lembra os arquivos já carregados"],
+    ["Milhões de arquivos ou chegada contínua","Auto Loader","Controle próprio de arquivos descobertos"],
+    ["Outra tabela, com inclusões e alterações","MERGE com marca d'água","Data de carga maior que a última processada"],
+    ["API","Parâmetro de data na chamada","Última data gravada na tabela limpa"]]},
+   code:{rot:"COPY INTO: rodar de novo não duplica", code:`COPY INTO faturas_bronze
+FROM '/Volumes/main/treino_otimizacao/arquivos/faturas_csv/lote_novo/'
+FILEFORMAT = CSV
+PATTERN = '*.csv'
+FORMAT_OPTIONS ('header' = 'true', 'sep' = ';')
+COPY_OPTIONS ('mergeSchema' = 'true')`}},
+  {t:"MERGE com marca d'água",
+   antes:{rot:"Antes: recarga completa todo dia", code:`CREATE OR REPLACE TABLE chamadas_prata AS
+SELECT id_chamada,
+       max_by(status, carregado_em) AS status,
+       ...
+FROM chamadas_bruta      -- a tabela inteira
+GROUP BY id_chamada`},
+   depois:{rot:"Depois: só o lote novo", code:`-- lote_chamadas: linhas com carregado_em
+-- maior que a marca, uma por chamada
+MERGE INTO chamadas_prata AS destino
+USING lote_chamadas AS origem
+ON destino.id_chamada = origem.id_chamada
+WHEN MATCHED
+ AND origem.carregado_em > destino.carregado_em
+  THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *`},
+   lista:["A marca d'água é uma data de carga preenchida pelo sistema, não uma data de negócio.","Deduplique o lote antes: duas linhas de origem para a mesma chave fazem o MERGE falhar.","A carga precisa rodar duas vezes sem duplicar. Teste isso."]},
+  {t:"Organizar para quem lê", lista:["<b>Clustering:</b> de uma a quatro colunas entre as mais usadas em filtro e join, quase sempre a data. Em tabela gerenciada do Unity Catalog, <code>CLUSTER BY AUTO</code> escolhe pelas consultas reais.","<b>Arquivos pequenos:</b> cargas frequentes de poucos registros deixam milhares de arquivos minúsculos. <code>OPTIMIZE</code> compacta.","<b>Manutenção automática:</b> em tabelas gerenciadas do Unity Catalog a otimização preditiva roda <code>OPTIMIZE</code>, <code>VACUUM</code> e <code>ANALYZE</code> e vem ligada por padrão. Confira com <code>DESCRIBE TABLE EXTENDED</code> antes de agendar manutenção manual.","<b>Excel:</b> lido nativamente desde o runtime 17.1, com <code>read_files(..., format => 'excel')</code>."],
+   code:{rot:"Refazer um período sem recarregar tudo", code:`INSERT INTO chamadas_prata
+REPLACE WHERE data_ref >= DATE'2026-11-01' AND data_ref < DATE'2026-12-01'
+SELECT ... FROM chamadas
+WHERE data_ref >= DATE'2026-11-01' AND data_ref < DATE'2026-12-01'`}}
+ ],
+ quiz:[
+  {q:"Quantas vezes o Spark lê os arquivos CSV com inferSchema ligado?", o:["Uma","Duas","Depende do número de colunas"], c:1, e:"Uma para descobrir os tipos e outra para carregar. E com formato brasileiro ele ainda erra datas e valores."},
+  {q:"O que acontece ao rodar o mesmo COPY INTO duas vezes sobre a mesma pasta?", o:["As linhas são carregadas duas vezes","A segunda execução não carrega os arquivos já carregados","O comando falha"], c:1, e:"O COPY INTO lembra quais arquivos já carregou. É o que o torna seguro para agendar."},
+  {q:"Qual coluna serve de marca d'água para carga incremental?", o:["Data de carga ou atualização preenchida pelo sistema","Data de negócio, como a data da chamada","A chave primária"], c:0, e:"Registros podem chegar atrasados com data de negócio antiga. A data de carga só cresce."}
+ ]},
+{n:6, titulo:"Chamadas de API em notebooks", nb:"06_apis_em_notebooks", custos:["ocio","driver"],
+ abre:"Chamada de API é trabalho de espera, não de processamento: enquanto o notebook aguarda a resposta, o cluster inteiro fica ligado e cobrando. O notebook deste módulo usa uma API simulada e roda sem rede.",
+ licoes:[
+  {t:"Sete regras",
+   tabela:{cab:["Regra","Motivo"], lin:[
+    ["Compute pequeno e dedicado: job de um nó ou serverless","A espera não usa executores"],
+    ["Gravar a resposta bruta a cada lote de páginas","Falha na página 180 não perde as 179 anteriores"],
+    ["Timeout em toda chamada e prazo total por página","Conexão pendurada segura o cluster"],
+    ["Retentar 5xx com espera crescente; respeitar Retry-After","Erro transitório e limite de taxa são normais"],
+    ["Pedir só o que mudou desde a última extração","Menos páginas, menos tempo ligado"],
+    ["Threads no driver, com ritmo controlado","O gargalo é a API, não o Spark"],
+    ["Nunca chamar API dentro de UDF linha a linha","Concorrência sem controle e chamadas repetidas"]]}},
+  {t:"Cliente com retentativa e segredo",
+   antes:{rot:"Antes: sem timeout, token no código", code:`import requests
+
+r = requests.get(
+    url + "?page=1",
+    headers={"Authorization":
+             "Bearer abc123..."})
+dados = r.json()`},
+   depois:{rot:"Depois", code:`sessao = requests.Session()
+sessao.mount("https://", HTTPAdapter(
+  max_retries=Retry(
+    total=5, backoff_factor=0.5,
+    status_forcelist=[429, 500, 502, 503, 504],
+    respect_retry_after_header=True)))
+sessao.headers["Authorization"] = (
+  "Bearer " + dbutils.secrets.get(
+      "escopo_da_area", "token_api"))
+
+r = sessao.get(url,
+    params={"page": 1, "updated_since": marca},
+    timeout=(5, 30))
+r.raise_for_status()`},
+   porque:"Sem timeout, uma conexão pendurada segura o notebook e o cluster indefinidamente. O token vem de <code>dbutils.secrets.get</code>, nunca do texto do notebook."},
+  {t:"Gravar o bruto e retomar",
+   antes:{rot:"Antes: tudo em memória até o fim", code:`acumulado = []
+for pagina in range(1, total + 1):
+    acumulado.extend(buscar(pagina)["itens"])
+# erro na página 180: nada foi gravado
+spark.createDataFrame(acumulado).write...`},
+   depois:{rot:"Depois: grava por lote, retoma", code:`feitas = spark.sql("""
+  SELECT coalesce(max(pagina), 0) AS p
+  FROM api_pesquisas_bronze
+  WHERE execucao = 'carga_completa'""").first().p
+
+for lote in lotes(range(feitas + 1, total + 1), 10):
+    corpos = list(pool.map(buscar_pagina, lote))
+    gravar_lote("carga_completa", zip(lote, corpos))`},
+   porque:"A resposta vai para a tabela bruta como veio, com a página e a hora. Se a regra de leitura mudar, você reprocessa a tabela sem chamar a API de novo."},
+  {t:"Paralelismo limitado pela API", p:"Resultados do notebook: 40 páginas, 0,1 s por chamada, limite de 20 requisições por segundo. Os valores variam um pouco a cada execução.",
+   tabela:{cab:["Threads","Tempo","Chamadas recusadas por limite"], lin:[["1","5,1 s","0"],["2","2,8 s","0"],["8","2,4 s","22"]]},
+   nota:"<b>O tempo mínimo</b> é páginas ÷ limite por segundo. Acima disso, mais threads só geram recusas. Com limite de 5 por segundo, duas threads com ritmo controlado em 4,5 chamadas por segundo terminaram em 9,4 s com zero recusas."},
+  {t:"API dentro de UDF: o que não fazer",
+   code:{rot:"Não faça", code:`@F.udf("string")
+def consultar_cadastro(id_cliente):
+    return requests.get(f"{url}/clientes/{id_cliente}").text
+
+chamadas.withColumn("cadastro", consultar_cadastro("id_cliente"))`},
+   lista:["Dispara uma requisição por linha, não por cliente. Na base de teste: 170 mil linhas para 20 mil clientes distintos.","Cada núcleo de cada executor chama ao mesmo tempo, e o limite da API estoura.","Se uma tarefa falha, o Spark a repete e refaz todas as chamadas dela.","Os executores ficam presos esperando rede."],
+   nota:"<b>Padrão correto:</b> extrair as chaves distintas, consultar a API uma vez por chave, gravar numa tabela e fazer JOIN. O enriquecimento vira uma dimensão reutilizável."}
+ ],
+ quiz:[
+  {q:"A API permite 5 requisições por segundo e a extração tem 40 páginas. Qual o tempo mínimo?", o:["2 segundos, com 4 threads","8 segundos, com qualquer número de threads","Depende do tamanho do cluster"], c:1, e:"40 ÷ 5 = 8 s. O limite é da API. Threads a mais só aumentam as recusas."},
+  {q:"Por que não chamar a API dentro de uma UDF?", o:["UDF não consegue acessar a rede","Faz uma chamada por linha, sem controle de concorrência, e repete em caso de falha","O resultado não pode ser gravado em tabela"], c:1, e:"O certo é uma chamada por chave distinta, com ritmo controlado, gravada numa tabela para JOIN."},
+  {q:"Onde agendar uma extração de API que passa a maior parte do tempo esperando?", o:["No cluster all-purpose compartilhado","Num cluster grande, para terminar rápido","Em job de um nó ou serverless"], c:2, e:"A espera não usa executores. Um cluster grande ligado só para esperar é ociosidade paga."}
+ ]},
+{n:7, titulo:"Power BI sobre Databricks", nb:"07_power_bi", custos:["scan","ocio"],
+ abre:"O relatório pesa pouco no warehouse quando consome uma tabela já no grão do painel. Regra de negócio, junção e agregação ficam no Databricks; Power Query e DAX ficam com a apresentação.",
+ licoes:[
+  {t:"Tabela gold no grão do relatório",
+   antes:{rot:"Antes: o relatório lê o detalhe", code:`-- fonte do Power BI
+SELECT * FROM chamadas
+
+-- e o TMA é calculado em DAX,
+-- linha por linha, a cada refresh`},
+   depois:{rot:"Depois: no máximo 60 linhas por dia", code:`CREATE OR REPLACE TABLE gold_atendimento_diario
+CLUSTER BY (data_ref) AS
+SELECT data_ref, fila, canal, status,
+       count(*)         AS chamadas,
+       sum(tma_seg)     AS tma_total_seg,
+       sum(tme_seg)     AS tme_total_seg,
+       count(nota_csat) AS csat_respostas,
+       sum(nota_csat)   AS csat_soma
+FROM chamadas
+GROUP BY data_ref, fila, canal, status`},
+   porque:"São 5 filas, 4 canais e 3 status: 60 combinações por dia, qualquer que seja o volume de chamadas. O refresh passa a mover milhares de linhas em vez de milhões."},
+  {t:"Somas e contagens, nunca médias",
+   antes:{rot:"Antes: média de médias", code:`-- gold com tma_medio por dia
+TMA = AVERAGE ( atendimento[tma_medio] )`},
+   depois:{rot:"Depois: numerador e denominador", code:`TMA (s) =
+DIVIDE (
+  SUM ( atendimento[tma_total_seg] ),
+  SUM ( atendimento[chamadas] ) )
+
+CSAT =
+DIVIDE (
+  SUM ( atendimento[csat_soma] ),
+  SUM ( atendimento[csat_respostas] ) )`},
+   porque:"Média não se soma. No teste, a média das médias diárias de uma fila e canal deu 535,55 s; o valor correto era 544,60 s."},
+  {t:"Import, DirectQuery ou composto",
+   tabela:{cab:["Modo","Quando o warehouse trabalha","Risco"], lin:[
+    ["Import","Só no refresh","Muitos refreshes no mesmo horário; dado tão novo quanto o último refresh"],
+    ["DirectQuery","A cada clique de cada usuário","Warehouse ocupado o dia todo se a tabela não for agregada"],
+    ["Composto","Misto: fato em DirectQuery, dimensões em Dual, agregações em Import","Mais peças para manter"]]},
+   lista:["A gold cabe em Import com folga e o dado de ontem serve: Import com refresh incremental, fora do pico.","Precisa do dado do dia ou a tabela não cabe: DirectQuery sobre a gold, nunca sobre o detalhe, com dimensões em Dual.","Nos dois casos: menos visuais por página e botão Aplicar nos filtros."],
+   nota:"<b>Contrapeso.</b> A recomendação geral da Databricks é DirectQuery para fatos e Dual para dimensões. Com warehouse disputado, DirectQuery espalha carga pelo dia e multiplica pelo número de usuários; Import concentra no refresh, que é agendável. Decida por relatório."},
+  {t:"Refresh incremental e query folding", p:"Refresh incremental depende de o filtro de data chegar ao Databricks como <code>WHERE</code>. Sem isso, o Power BI baixa a tabela inteira e filtra depois.",
+   code:{rot:"Power Query: logo depois da navegação até a tabela", code:`Filtrado = Table.SelectRows(
+    gold_atendimento_diario,
+    each [data_ref] >= Date.From(RangeStart) and [data_ref] < Date.From(RangeEnd)
+)`},
+   lista:["Parâmetros <code>RangeStart</code> e <code>RangeEnd</code>, tipo Data/Hora. Os nomes são reservados e sensíveis a maiúsculas.","Início inclusivo, fim exclusivo.","Qualquer outra transformação fica depois do filtro."],
+   nota:"<b>Confira, não presuma.</b> Há relatos de filtros que não dobram com o conector do Databricks. Rode o refresh, abra Query History no Databricks e leia o SQL recebido. Sem <code>WHERE data_ref >= ...</code>, o incremental está custando um refresh completo por partição."}
+ ],
+ quiz:[
+  {q:"Por que a tabela gold guarda tma_total_seg e chamadas, e não tma_medio?", o:["Porque ocupa menos espaço","Porque média de médias dá resultado errado quando os dias têm volumes diferentes","Porque o Power BI não aceita decimais"], c:1, e:"Somas e contagens podem ser reagrupadas por mês, fila ou canal. A divisão fica na medida."},
+  {q:"Como confirmar que o filtro do refresh incremental dobrou?", o:["Pelo tempo do refresh no Power BI Desktop","Lendo no Query History do Databricks o SQL que o Power BI enviou","Pela opção estar marcada na política de refresh"], c:1, e:"O SQL recebido é a prova: precisa ter o WHERE com as datas da partição."},
+  {q:"Warehouse disputado, gold pequena, dado de ontem atende. Qual modo?", o:["DirectQuery sobre a tabela de detalhe","Import com refresh incremental, fora do pico","DirectQuery sobre a gold, com atualização automática de página"], c:1, e:"Import concentra a carga num refresh que você agenda. DirectQuery cobraria o warehouse a cada clique."}
+ ]},
+{n:8, titulo:"Rotina de custos", nb:"08_rotina_custos", custos:["ocio"],
+ abre:"O Databricks cobra pelo tempo que o compute fica ligado, em DBUs, e não pelo número de consultas. A rotina semanal deste módulo responde quanto cada tipo de uso custou, quem consome mais e onde há desperdício.",
+ licoes:[
+  {t:"Fontes e limites",
+   tabela:{cab:["Tabela de sistema","Responde"], lin:[
+    ["system.billing.usage","DBUs por produto, cluster, warehouse, job, usuário e tag"],
+    ["system.billing.list_prices","Preço de lista de cada SKU ao longo do tempo"],
+    ["system.compute.clusters","Nome, dono e configuração dos clusters"],
+    ["system.compute.node_timeline","CPU e memória por nó, minuto a minuto"],
+    ["system.query.history","Cada query de SQL warehouse e de compute serverless"]]},
+   lista:["O acesso é só de administradores por padrão. Peça liberação.","O custo calculado é a preço de lista, em dólar. Desconto de contrato e custo de nuvem ficam de fora.","<code>system.query.history</code> não registra queries de cluster all-purpose clássico."]},
+  {t:"Custo de lista por produto",
+   code:{rot:"Últimos 30 dias", code:`SELECT u.billing_origin_product                                           AS produto,
+       round(sum(u.usage_quantity), 1)                                    AS dbus_30d,
+       round(sum(u.usage_quantity * p.pricing.effective_list.default), 2) AS custo_lista_usd_30d
+FROM system.billing.usage u
+JOIN system.billing.list_prices p
+  ON p.sku_name = u.sku_name AND p.cloud = u.cloud AND p.usage_unit = u.usage_unit
+ AND u.usage_end_time >= p.price_start_time
+ AND (p.price_end_time IS NULL OR u.usage_end_time < p.price_end_time)
+WHERE u.usage_date >= current_date() - INTERVAL 30 DAYS
+GROUP BY u.billing_origin_product
+ORDER BY custo_lista_usd_30d DESC`},
+   porque:"<code>ALL_PURPOSE</code> no topo é o sinal clássico de rotina rodando em cluster interativo. Para rateio, agrupe por <code>coalesce(u.custom_tags['area'], '(sem tag)')</code>."},
+  {t:"Quando o warehouse está disputado",
+   code:{rot:"Fila por hora do dia", code:`SELECT hour(from_utc_timestamp(start_time, 'America/Sao_Paulo'))            AS hora_do_dia,
+       count(*)                                                             AS queries,
+       round(avg(waiting_at_capacity_duration_ms) / 1000.0, 1)              AS fila_media_s,
+       round(percentile(waiting_at_capacity_duration_ms, 0.95) / 1000.0, 1) AS fila_p95_s
+FROM system.query.history
+WHERE start_time >= current_timestamp() - INTERVAL 7 DAYS
+GROUP BY 1
+ORDER BY 1`},
+   porque:"<code>waiting_at_capacity_duration_ms</code> é o tempo em fila. Por hora, mostra quando reescalonar refreshes, separar warehouses ou aumentar o tamanho."},
+  {t:"Sinais de desperdício",
+   tabela:{cab:["Sinal","Filtro em system.query.history","Ação"], lin:[
+    ["Leu muito, devolveu pouco","read_rows > 10000000 AND produced_rows < 1000","Filtro melhor ou tabela agregada"],
+    ["Poucos arquivos pulados","pruned_files / (pruned_files + read_files) baixo","Filtrar pela coluna de clustering"],
+    ["Mesma query dezenas de vezes","GROUP BY statement_text HAVING count(*) >= 20","Virar tabela agendada"],
+    ["Trabalho jogado fora","execution_status IN ('FAILED', 'CANCELED')","Conversar com o autor; timeout"],
+    ["Aplicação dominante","sum(total_task_duration_ms) por client_application","Se for Power BI, módulo 7"]]}},
+  {t:"A rotina semanal, 30 minutos",
+   tabela:{cab:["Passo","Pergunta","Ação típica"], lin:[
+    ["1","O total mudou? Qual produto puxou?","Investigar o produto que cresceu"],
+    ["2","Cluster sem auto-encerramento ou com CPU média baixa?","Ajustar política, reduzir tamanho"],
+    ["3","Quanto do custo está sem tag de área?","Cobrar a tag do dono"],
+    ["4","As 10 queries mais pesadas são as mesmas da semana passada?","Abrir o Query Profile com o autor"],
+    ["5","Em que horas houve fila?","Reescalonar refreshes e jobs"],
+    ["6","Alguma query repetida merece virar tabela?","Criar gold"]]},
+   nota:"<b>Custo cai com acompanhamento</b> das mesmas linhas toda semana. O notebook traz também uma consulta de alerta: último dia fechado contra a média dos 28 anteriores."}
+ ],
+ quiz:[
+  {q:"O que determina a cobrança de um cluster all-purpose?", o:["O número de queries executadas","O volume de dados lido","O tempo que ele fica ligado e o seu tamanho"], c:2, e:"DBUs acumulam enquanto o compute está ligado, com ou sem query."},
+  {q:"system.query.history registra as queries de um cluster all-purpose clássico?", o:["Sim, todas","Não: cobre SQL warehouses e compute serverless","Só as que falharam"], c:1, e:"Para all-purpose clássico, o custo vem por cluster em system.billing.usage e o detalhe pela Spark UI."},
+  {q:"No rateio por área, a linha '(sem tag)' é a maior. O que isso indica?", o:["Que o custo é baixo","Que falta tag de área em clusters, warehouses e jobs","Que a consulta está errada"], c:1, e:"Sem tag não há como atribuir custo. Reduzir essa linha é a primeira meta da rotina."}
+ ]},
+{n:9, titulo:"Autonomia e manutenção", nb:"09_autonomia_manutencao", custos:["scan","shuffle","ocio"],
+ abre:"Autonomia não é cada analista consultar a tabela bruta do seu jeito. É cada área ter poucas tabelas prontas, documentadas e atualizadas por rotina, e todos consumirem delas.",
+ licoes:[
+  {t:"Camadas e papéis",
+   tabela:{cab:["Camada","Conteúdo","Quem escreve","Quem lê"], lin:[
+    ["Bruta (bronze)","Dado como chegou da origem","Time de dados","Só as cargas"],
+    ["Limpa (silver)","Tipado, deduplicado, uma linha por evento","Time de dados","Donos de dados das áreas"],
+    ["Pronta (gold)","No grão do indicador, com regra de negócio","Dono de dados da área","Analistas e Power BI"]]}},
+  {t:"A rotina da área", p:"Incremental (reprocessa uma janela recente), idempotente (rodar de novo não duplica) e parametrizada (a janela é parâmetro).",
+   code:{rot:"Substitui só a janela", code:`def atualizar_gold_atendimento(data_base, dias):
+    fim = date.fromisoformat(data_base)
+    inicio = fim - timedelta(days=int(dias) - 1)
+    janela = f"data_ref >= DATE'{inicio}' AND data_ref <= DATE'{fim}'"
+    spark.sql(f"""
+        INSERT INTO gold_atendimento_diario
+        REPLACE WHERE {janela}
+        SELECT data_ref, fila, canal, status,
+               count(*), sum(tma_seg), sum(tme_seg), count(nota_csat), sum(nota_csat)
+        FROM chamadas
+        WHERE {janela}
+        GROUP BY data_ref, fila, canal, status""")`},
+   porque:"Toda rotina termina com uma conferência que falha quando algo está errado: total da gold igual ao da origem e última data igual à da origem. Falha visível é melhor que número errado no painel."},
+  {t:"View, materialized view ou tabela com job",
+   tabela:{cab:["Opção","Custo de leitura","Use quando"], lin:[
+    ["View","Alto, se a consulta for pesada: recalcula a cada leitura","Lógica leve: renomear, restringir colunas e período"],
+    ["Materialized view","Baixo: o Databricks guarda e atualiza","Agregação em SQL puro, com Unity Catalog"],
+    ["Tabela com job","Baixo","Regra com vários passos, Python ou controle fino da janela"]]},
+   nota:"<b>View em cima de view em cima de view</b> é fonte frequente de query lenta sem causa aparente. Se a view é muito consultada e demora, materialize."},
+  {t:"De notebook para Job", lista:["Notebook limpo: configuração, função da rotina e conferência.","Job com tarefa do tipo Notebook, em serverless ou job cluster pequeno. Nunca o all-purpose.","Os widgets viram parâmetros do job.","Agenda depois da carga da camada limpa e antes do refresh do Power BI.","E-mail em falha e timeout de cerca do dobro da duração normal.","Tag de área no job, para entrar no rateio de custos."],
+   nota:"<b>Teste de maturidade:</b> a rotina roda quando o dono está de férias?"},
+  {t:"Handover da tabela", p:"Uma página por tabela gold, guardada junto do notebook da rotina.",
+   code:{rot:"handover.md", code:`# handover · gold_atendimento_diario
+
+- Para que serve: painel diário do SAC (volume, TMA, abandono, CSAT).
+- Grão: uma linha por data_ref + fila + canal + status.
+- Origem: chamadas (camada limpa).
+- Rotina: job gold_sac, diário às 06h30, serverless, janela de 3 dias.
+- Regras: TMA = tma_total_seg / chamadas; CSAT = csat_soma / csat_respostas.
+- Conferência: total igual ao da origem; última data igual à da origem.
+- Consumidores: relatório Power BI "SAC Diário"; análises de planejamento.
+- Se falhar: rodar o job de novo (é idempotente).
+- Dono / suplente: <nome> / <nome>.
+- Última revisão: <data>.`}}
+ ],
+ quiz:[
+  {q:"O que significa uma rotina ser idempotente?", o:["Roda em menos de um minuto","Rodar duas vezes dá o mesmo resultado, sem duplicar","Não precisa de parâmetros"], c:1, e:"É o que torna 'rodar de novo' uma resposta segura para qualquer falha."},
+  {q:"Uma view é consultada centenas de vezes por dia e cada leitura demora. O que fazer?", o:["Criar outra view por cima, com filtro","Materializar: materialized view ou tabela com job","Pedir para as pessoas consultarem menos"], c:1, e:"A view recalcula a cada leitura. Materializando, o custo é pago uma vez por atualização."},
+  {q:"Qual é um bom teste de maturidade de uma rotina?", o:["Ela roda quando o dono está de férias","Ela usa o maior cluster disponível","Ela tem mais de 500 linhas de código"], c:0, e:"Job agendado, alerta de falha, handover e suplente: a rotina não depende de uma pessoa."}
+ ]}
+];
+const COLA = {
+ trocas:[
+  ["SELECT * em view ou relatório","Colunas nomeadas"],
+  ["year(data) = 2026","data >= DATE'2026-01-01' AND data < DATE'2027-01-01'"],
+  ["BETWEEN ... AND '2026-10-31' em timestamp","< '2026-11-01'"],
+  ["ORDER BY na tabela toda + LIMIT","Filtro de data antes do ORDER BY"],
+  ["Join direto de dois fatos","Agregar cada fato antes do join"],
+  ["LEFT JOIN + WHERE na tabela da direita","Condição no ON"],
+  ["Self-join com max() para deduplicar","max_by() ou QUALIFY row_number()"],
+  ["JOIN + DISTINCT para 'existe'","WHERE EXISTS"],
+  ["toPandas() na tabela","Agregar no Spark e trazer o resultado"],
+  ["UDF Python","Função nativa; depois pandas_udf"],
+  ["df.count() > 0","df.isEmpty()"],
+  ["inferSchema","Schema declarado + try_cast"],
+  ["Recarga completa diária","COPY INTO, MERGE com marca d'água, REPLACE WHERE"],
+  ["API em UDF","Chaves distintas, tabela, JOIN"],
+  ["Média guardada na gold","Soma e contagem; divisão na medida"],
+  ["Rotina em all-purpose","Job em jobs compute ou serverless"]],
+ antesConsulta:["Existe tabela gold que já responde isso?","Só as colunas que vou usar.","Filtro de data direto na coluna, sem função.","Estou testando numa fatia pequena.","Em join de dois fatos, cada um foi agregado antes.","Condição da tabela da direita de um LEFT JOIN está no ON.","Sem collect() ou toPandas() em tabela grande."],
+ antesTabela:["Grão definido e escrito no comentário da tabela.","Tipos corretos; somas e contagens, não médias.","CLUSTER BY na coluna de filtro mais usada.","Rotina incremental e idempotente, em Job com alerta.","Conferência automática no fim da rotina.","Handover preenchido, com dono e suplente.","Permissão de leitura para o grupo consumidor."],
+ sintomas:[
+  ["Query lenta devolvendo poucas linhas","Filtro com função na coluna, ou detalhe onde caberia uma gold","2, 9"],
+  ["Número maior que o esperado depois de um join","Multiplicação de linhas entre dois fatos","3"],
+  ["Linhas sumindo num LEFT JOIN","Filtro da tabela da direita no WHERE","3"],
+  ["Uma tarefa muito mais lenta que as outras","Chave desbalanceada (-1, NULL)","3"],
+  ["Notebook de todos travado","toPandas() ou collect() grande no driver","4"],
+  ["Carga diária cada vez mais demorada","Recarga completa; arquivos pequenos","5"],
+  ["Extração de API que recomeça do zero","Resultado em memória, sem gravação por lote","6"],
+  ["Refresh do Power BI lento com incremental ligado","Filtro de data não dobrou","7"],
+  ["Queries rápidas que demoram a começar","Fila no warehouse: concorrência","0, 8"],
+  ["Custo subindo sem mais uso","Cluster sem auto-encerramento; rotina em all-purpose","8"]]
+};
+const REPO = "https://github.com/jounimn/databricks-query-optimization";
+const SITE = "https://jounimn.github.io/databricks-query-optimization/";
+const LOCAL = location.protocol === "file:" || location.hostname.endsWith("github.io");
+const PDF = (LOCAL ? "" : SITE) + "guia/guia-otimizacao-queries.pdf";
+const nbUrl = nb => REPO + "/blob/main/notebooks/" + nb + ".py";
+
+const EXTRAS = {
+0:{tempo:"25 min", objetivos:["Explicar os quatro pontos de custo de uma query.","Escolher o compute certo para exploração, rotina e BI.","Listar os controles que dependem de quem administra o workspace."],
+ conceitos:[
+  {t:"O que acontece quando você aperta Run", ps:["Sua consulta vira um plano. Os <b>executores</b> leem os arquivos da tabela e filtram. Se houver JOIN ou GROUP BY, eles trocam linhas entre si até que cada chave esteja numa máquina só: é o <b>shuffle</b>. O <b>driver</b>, um nó único, coordena tudo e recebe o resultado.","Cada etapa tem um custo próprio. E o cluster inteiro tem um quarto custo, que não depende de query nenhuma: o tempo ligado sem trabalhar."], fig:{src:"custos", alt:"Storage, executores lendo, executores em shuffle, driver, e uma faixa de ociosidade", leg:"Os módulos 2 a 6 atacam um ponto de custo por vez. Este diagrama reaparece, em miniatura, no topo de cada módulo."}},
+  {t:"Disputa quase sempre é carga no lugar errado", ps:["Três tipos de trabalho competem pelo mesmo recurso quando tudo roda no cluster de notebooks: gente explorando dados, rotinas agendadas e ferramentas de BI. Cada um tem um compute feito para ele.","Separar não exige cluster maior. Exige mover a rotina para um Job e o BI para um SQL warehouse."], fig:{src:"compute", alt:"Exploração para all-purpose, rotina para Job, BI para SQL warehouse", leg:"A seta tracejada é o caso mais comum de disputa: rotina diária rodando no cluster onde as pessoas exploram dados."}}],
+ exercicio:{t:"Mapeie as cargas da sua área", enunciado:"Liste três coisas que sua área roda no Databricks hoje: uma consulta recorrente, um notebook e um relatório. Para cada uma, responda em que compute roda, em que compute deveria rodar e qual dos quatro pontos de custo mais pesa.", explic:"Não há gabarito único. Um exemplo de resposta bem feita:", tabela:{cab:["Carga","Roda em","Deveria rodar em","Ponto de custo"], lin:[["Relatório diário de TMA em notebook","All-purpose, manual","Job agendado","Ociosidade e leitura"],["Painel de SAC no Power BI","Cluster de notebooks","SQL warehouse, sobre tabela gold","Leitura"],["Extração de pesquisas por API","All-purpose grande","Job de um nó","Ociosidade"]]}},
+ leve:["Otimizar é reduzir leitura, shuffle, uso do driver ou tempo ocioso.","Rotina vai para Job; BI vai para SQL warehouse.","Sem controles de administração, treinamento sozinho não resolve a disputa."]},
+1:{tempo:"35 min", objetivos:["Ler um plano e achar o Scan, o Exchange e os filtros de leitura.","Abrir o Query Profile ou a Spark UI e encontrar linhas lidas, arquivos pulados e tempo em fila.","Comparar duas versões de uma consulta de forma justa."],
+ conceitos:[{t:"O plano é a resposta do motor à sua pergunta", ps:["Você descreve o resultado que quer; o motor decide como chegar lá. O plano é essa decisão, escrita como uma pilha de operações. A de baixo roda primeiro.","Três nós contam quase toda a história. O <b>Scan</b> diz o que foi lido do disco. O <b>Exchange</b> marca cada shuffle. Os nós de <b>Join</b> dizem a estratégia usada. Se você só olhar um, olhe o Scan."], fig:{src:"plano", alt:"Pilha com HashAggregate, Exchange, HashAggregate, Filter e Scan, lida de baixo para cima", leg:"O plano da consulta do primeiro exemplo. O Exchange aparece porque o GROUP BY precisa juntar as linhas de cada fila numa mesma máquina."}}],
+ licoes:{0:{passos:["Rode o <code>EXPLAIN FORMATTED</code> das duas versões.","Em cada plano, ache o nó Scan e leia a linha <code>PushedFilters</code>.","Na versão com intervalo aparecem <code>GreaterThanOrEqual(data_ref, 2026-10-01)</code> e <code>LessThan(data_ref, 2026-11-01)</code>: a data foi para a leitura.","Na versão com <code>date_format</code>, a lista traz só o filtro de canal. O de mês virou um Filter depois do Scan, aplicado linha a linha."], conferir:"Depois de executar, o Query Profile mostra a consequência: na versão com função, arquivos pulados fica em zero."},
+  2:{conferir:"A função <code>medir()</code> está no notebook <code>_comum</code>. O formato <code>noop</code> calcula todas as linhas e descarta o resultado, então nada vai para o driver e o tempo medido é o da consulta."}},
+ exercicio:{t:"Diagnostique e corrija", enunciado:"A consulta calcula o volume diário de chamadas abandonadas em novembro de 2026. Rode o plano, diga quais colunas são lidas e se o filtro de data chega à leitura, e reescreva.", code:`SELECT CAST(dt_inicio AS DATE) AS dia, count(*) AS abandonadas
+FROM chamadas
+WHERE year(dt_inicio) = 2026 AND month(dt_inicio) = 11
+  AND upper(status) = 'ABANDONADA'
+GROUP BY CAST(dt_inicio AS DATE)`, solucao:`SELECT data_ref AS dia, count(*) AS abandonadas
+FROM chamadas
+WHERE data_ref >= DATE'2026-11-01' AND data_ref < DATE'2026-12-01'
+  AND status = 'abandonada'
+GROUP BY data_ref`, explic:"<code>data_ref</code> já existe e é a coluna de clustering: use-a no filtro e no agrupamento. <code>upper(status)</code> é desnecessário, porque o valor já está em minúsculas. No teste local a original levou 3,6 s e a corrigida 0,4 s, com resultados idênticos."},
+ leve:["Sem medir, otimizar é chute.","PushedFilters diz se o filtro valeu na leitura.","Fila não se resolve com SQL."]},
+2:{tempo:"45 min", objetivos:["Explicar por que menos colunas significa menos leitura.","Reescrever um filtro para que o motor pule arquivos.","Desenvolver numa fatia e rodar completo uma vez."],
+ conceitos:[
+  {t:"Arquivo colunar: cada coluna é gravada à parte", ps:["Uma planilha guarda linha por linha. As tabelas do Databricks guardam <b>coluna por coluna</b>, em arquivos Parquet. Para responder uma consulta, o motor abre só os blocos das colunas pedidas.","Por isso <code>SELECT *</code> custa caro: obriga a abrir todos os blocos, inclusive os das colunas largas que ninguém vai olhar."], fig:{src:"colunar", alt:"Oito colunas lado a lado, três em destaque", leg:"Na base de treino, a coluna observacao sozinha pesa mais que todas as outras juntas."}},
+  {t:"Mínimo e máximo: o índice que vem de graça", ps:["Cada arquivo guarda o menor e o maior valor de cada coluna. Diante de <code>data_ref &gt;= X AND data_ref &lt; Y</code>, o motor compara o intervalo pedido com o de cada arquivo e descarta, sem abrir, os que não se cruzam.","Duas condições precisam valer. A tabela tem de estar <b>organizada</b> pela coluna do filtro, senão todo arquivo cobre o período inteiro. E o filtro tem de ser <b>direto na coluna</b>: com <code>year(data_ref)</code>, o motor não tem como comparar com o mínimo e o máximo."], fig:{src:"data_skipping", alt:"Seis arquivos com intervalos de datas; com clustering só um é lido", leg:"Mesma tabela, mesma consulta. A diferença está em como os arquivos foram organizados na gravação (módulo 5) e em como o filtro foi escrito."}}],
+ licoes:{0:{conferir:"No Query Profile, compare bytes lidos das duas versões. A diferença em segundos pode ser pequena em 2 milhões de linhas; a diferença em bytes não é."},
+  1:{passos:["Ache a coluna dentro da função: <code>year(<b>dt_inicio</b>)</code>.","Pergunte: que intervalo de valores dessa coluna satisfaz a condição? Para outubro de 2026, de 01/10 inclusive a 01/11 exclusive.","Escreva o intervalo com a coluna pura à esquerda e constantes à direita.","Se a tabela tem uma coluna de data pronta e organizada (<code>data_ref</code>), filtre por ela em vez do timestamp."], conferir:"Query Profile, métrica de arquivos pulados (files pruned). Na Spark UI, o Scan mostra o número de arquivos lidos."},
+  3:{conferir:"Antes de rodar na tabela inteira, confira que a fatia e a tabela dão o mesmo resultado para o dia da fatia."}},
+ exercicio:{t:"Quatro problemas numa consulta", enunciado:"Um analista quer o TMA e o volume por fila e canal das chamadas de voz e chat dos últimos 30 dias da base, que termina em 30/11/2026. Encontre pelo menos três problemas e reescreva.", code:`SELECT fila, canal, avg(tma_seg) AS tma, count(*) AS chamadas
+FROM (SELECT * FROM chamadas_bruta ORDER BY dt_inicio)
+WHERE datediff(DATE'2026-11-30', to_date(dt_inicio)) < 30
+  AND lower(canal) IN ('voz', 'chat')
+GROUP BY fila, canal`, solucao:`SELECT fila, canal, avg(tma_seg) AS tma, count(*) AS chamadas
+FROM chamadas
+WHERE data_ref > DATE'2026-11-30' - INTERVAL 30 DAYS
+  AND data_ref <= DATE'2026-11-30'
+  AND canal IN ('voz', 'chat')
+GROUP BY fila, canal`, explic:"<b>Tabela errada:</b> a bruta tem duplicatas e data em texto; o volume sai inflado em cerca de 5%. <b>ORDER BY na subconsulta:</b> ordenar antes de agregar é trabalho perdido. <b>Função na data:</b> troque por intervalo em <code>data_ref</code>. <b>lower(canal):</b> o dado já está padronizado."},
+ leve:["Nomeie as colunas.","Coluna pura de um lado, constante do outro.","Teste numa fatia; rode completo no fim."]},
+3:{tempo:"55 min", objetivos:["Reconhecer e corrigir um join que multiplica linhas.","Colocar no lugar certo a condição de um LEFT JOIN.","Escolher a forma mais barata de deduplicar, contar distintos e testar existência."],
+ conceitos:[
+  {t:"Shuffle: por que JOIN e GROUP BY custam mais que filtro", ps:["Um filtro é resolvido por cada executor sozinho, sobre os arquivos que ele leu. Um <code>GROUP BY fila</code> não: as linhas de cada fila estão espalhadas, e precisam ser enviadas pela rede até ficarem juntas. O mesmo vale para JOIN, DISTINCT e funções de janela.","A regra prática sai daí: <b>reduza antes de embaralhar</b>. Filtre, escolha colunas e agregue cada tabela o quanto puder antes de juntá-las."]},
+  {t:"Grão: a pergunta que evita número errado", ps:["O grão de uma tabela é o que uma linha representa. Em <code>chamadas</code>, uma chamada. Em <code>faturas</code>, uma fatura. Quando duas tabelas de grãos diferentes são juntadas por uma chave que se repete nas duas, cada linha de um lado casa com várias do outro.","Antes de qualquer join, pergunte: <b>a chave é única em pelo menos um dos lados?</b> Se não for, agregue antes."], fig:{src:"fanout", alt:"Três chamadas ligadas a duas faturas formando seis linhas; ao lado, uma linha por fato agregado", leg:"O erro não aparece como erro: a consulta roda e devolve um número plausível. Só a conferência com uma fonte conhecida denuncia."}}],
+ licoes:{0:{passos:["Conte as linhas de cada tabela para um cliente de teste: <code>SELECT count(*) FROM chamadas WHERE id_cliente = 42</code>.","Conte as linhas do join para o mesmo cliente. Se der o produto das duas contagens, há multiplicação.","Leve cada fato ao grão da chave do join (aqui, cliente) com um GROUP BY próprio.","Junte os resultados agregados. Agora a chave é única dos dois lados."], conferir:"Some o faturamento direto em <code>faturas</code> e compare com o da consulta final. Têm de bater."},
+  1:{passos:["Identifique a tabela preservada (a da esquerda): todos os atendentes.","Toda condição sobre a tabela da direita vai no ON.","No WHERE ficam só condições sobre a tabela da esquerda."], conferir:"O número de linhas do resultado deve ser o número de atendentes: 2.000."},
+  3:{fig:{src:"skew", alt:"Sete tarefas; a primeira, com a chave -1, é várias vezes maior", leg:"Na Spark UI isso aparece como uma tarefa com duração e volume muito acima da mediana do estágio."}}},
+ exercicio:{t:"Custo realizado por chamada, por área", enunciado:"A consulta roda, mas o custo por chamada sai absurdo. Descubra o motivo e corrija. Custos vêm de <code>custos</code> (tipo realizado); chamadas chegam à área por <code>atendentes</code> e <code>centros_custo</code>.", code:`SELECT cc.area,
+       sum(cu.valor)       AS custo_realizado,
+       count(c.id_chamada) AS chamadas,
+       round(sum(cu.valor) / count(c.id_chamada), 2) AS custo_por_chamada
+FROM centros_custo cc
+JOIN custos cu    ON cu.id_centro_custo = cc.id_centro_custo
+JOIN atendentes a ON a.id_centro_custo = cc.id_centro_custo
+JOIN chamadas c   ON c.id_atendente = a.id_atendente
+WHERE cu.tipo = 'realizado' AND cu.competencia = DATE'2026-10-01'
+  AND c.data_ref >= DATE'2026-10-01' AND c.data_ref < DATE'2026-11-01'
+GROUP BY cc.area`, solucao:`WITH custo_area AS (
+  SELECT cc.area, sum(cu.valor) AS custo_realizado
+  FROM custos cu
+  JOIN centros_custo cc ON cc.id_centro_custo = cu.id_centro_custo
+  WHERE cu.tipo = 'realizado' AND cu.competencia = DATE'2026-10-01'
+  GROUP BY cc.area
+),
+chamadas_area AS (
+  SELECT cc.area, count(*) AS chamadas
+  FROM chamadas c
+  JOIN atendentes a     ON a.id_atendente = c.id_atendente
+  JOIN centros_custo cc ON cc.id_centro_custo = a.id_centro_custo
+  WHERE c.data_ref >= DATE'2026-10-01' AND c.data_ref < DATE'2026-11-01'
+  GROUP BY cc.area
+)
+SELECT ca.area, ca.custo_realizado, ch.chamadas,
+       round(ca.custo_realizado / ch.chamadas, 2) AS custo_por_chamada
+FROM custo_area ca
+LEFT JOIN chamadas_area ch ON ch.area = ca.area`, explic:"Multiplicação de linhas outra vez. Cada centro de custo tem 5 lançamentos no mês, um por categoria, e milhares de chamadas. O join direto repete cada lançamento para cada chamada: o custo é somado milhares de vezes e a contagem de chamadas sai multiplicada por 5. No teste local, a área Backoffice aparecia com 5.155 chamadas em vez de 1.031."},
+ leve:["Dois fatos só se juntam depois de agregados.","Condição da direita de um LEFT JOIN vai no ON.","Deduplicar é tarefa da carga, não de cada relatório."]},
+4:{tempo:"45 min", objetivos:["Dizer quantas vezes um trecho de notebook executa a consulta.","Trazer ao driver só o resultado.","Trocar UDF e loop por operação de coluna."],
+ conceitos:[
+  {t:"Driver e executores", ps:["O código Python do notebook roda no <b>driver</b>. O que você escreve com <code>spark.sql</code> ou com a DataFrame API é só a descrição do trabalho; quem executa são os <b>executores</b>.","Três coisas tiram o trabalho dos executores e o trazem para o driver: <code>collect()</code>, <code>toPandas()</code> e qualquer loop Python sobre linhas. Num cluster compartilhado, o driver atende todos os notebooks anexados."], fig:{src:"driver", alt:"À esquerda, três executores enviando tudo ao driver; à direita, enviando poucas linhas", leg:"A largura das setas representa o volume enviado ao driver."}},
+  {t:"Receita, não resultado", ps:["Montar um DataFrame não executa nada. A execução acontece quando você pede um resultado: uma <b>ação</b>. E cada ação começa do zero, a não ser que o resultado intermediário tenha sido gravado ou colocado em cache."], fig:{src:"lazy", alt:"Três barras longas para três ações; abaixo, uma barra longa e três curtas", leg:"O comprimento das barras representa o tempo de cluster gasto."}}],
+ licoes:{0:{passos:["Liste as ações do trecho: <code>count</code>, <code>collect</code>, <code>display</code>, <code>write</code>, <code>toPandas</code>, <code>show</code>.","Cada uma dispara uma execução completa do que vem antes.","Se o mesmo DataFrame caro alimenta mais de uma ação, grave-o uma vez e leia da tabela."], conferir:"Na Spark UI, aba SQL / DataFrame: cada ação aparece como uma query separada, com o mesmo plano."},
+  2:{conferir:"O plano da versão com UDF mostra um nó <code>BatchEvalPython</code> (ou <code>ArrowEvalPython</code>). Se ele aparece, há dado saindo do motor para o Python."}},
+ exercicio:{t:"Refatore sem trazer a tabela ao driver", enunciado:"O trecho calcula, por atendente, o percentual de chamadas longas (TMA acima de 10 minutos) em novembro. Funciona, e tem quatro problemas deste módulo.", code:`pdf = spark.table("chamadas").toPandas()
+pdf = pdf[pdf["data_ref"].astype(str).str.startswith("2026-11")]
+resultado = {}
+for _, linha in pdf.iterrows():
+    atd = linha["id_atendente"]
+    longas, total = resultado.get(atd, (0, 0))
+    resultado[atd] = (longas + (1 if linha["tma_seg"] > 600 else 0), total + 1)
+print(len(resultado))`, solucao:`pct_longas = (spark.table("chamadas")
+    .where("data_ref >= '2026-11-01' AND data_ref < '2026-12-01'")
+    .groupBy("id_atendente")
+    .agg(F.count("*").alias("chamadas"),
+         F.avg((F.col("tma_seg") > 600).cast("int")).alias("pct_longas")))
+
+pct_longas.write.mode("overwrite").saveAsTable("gold_chamadas_longas_atendente")`, explic:"Sem <code>toPandas()</code> da tabela inteira; filtro de data como intervalo, aplicado na leitura; agregação nos executores em vez de loop; e resultado gravado em tabela, para ninguém precisar recalcular."},
+ leve:["Cada ação recalcula tudo.","O driver recebe resposta, não tabela.","Função nativa antes de UDF; coluna antes de loop."]},
+5:{tempo:"55 min", objetivos:["Ler arquivos com schema declarado e conversão tolerante a erro.","Montar uma carga incremental que pode rodar duas vezes.","Escolher colunas de clustering e saber quando compactar."],
+ conceitos:[
+  {t:"A carga paga uma vez o que a consulta pagaria sempre", ps:["Tudo o que os módulos 2 e 3 pedem ao analista fica mais fácil, ou desnecessário, quando a tabela chega pronta: tipos certos, sem duplicata, organizada pela coluna de filtro.","A conta é simples. Uma conversão de data feita na carga roda uma vez por dia. A mesma conversão deixada para as consultas roda uma vez por consulta, por pessoa, por refresh."]},
+  {t:"Incremental: processar só o que mudou", ps:["A forma mais comum de carga cara é apagar e recarregar tudo, todo dia. O volume processado cresce com o histórico, mesmo que só o último dia seja novo.","Carga incremental precisa de duas coisas: um jeito de saber o que é novo (a <b>marca d'água</b>) e um jeito de aplicar sem duplicar (<code>MERGE</code>, <code>COPY INTO</code> ou <code>REPLACE WHERE</code>)."], fig:{src:"incremental", alt:"Vinte e oito dias; na recarga completa todos são processados, na incremental só os dois últimos", leg:"A marca d'água é o maior valor de data de carga já processado. Ela fica na própria tabela de destino."}}],
+ licoes:{0:{passos:["Leia tudo como texto, com schema declarado. Nada se perde nessa etapa.","Converta com <code>try_to_timestamp</code> e <code>try_cast</code>, informando o formato.","Conte quantas linhas ficaram nulas depois da conversão. Zero é o esperado; diferente de zero é o alerta."], conferir:"<code>printSchema()</code> depois da conversão deve mostrar <code>date</code> e <code>decimal(12,2)</code>, não <code>string</code>."},
+  2:{conferir:"Rode a carga duas vezes seguidas. Na segunda, o comando deve informar zero linhas inseridas e zero atualizadas."},
+  3:{fig:{src:"arquivos_pequenos", alt:"Dezenas de quadrados pequenos viram três retângulos grandes", leg:"<code>DESCRIBE DETAIL tabela</code> mostra o número de arquivos antes e depois."}}},
+ exercicio:{t:"Carga que não duplica", enunciado:"Chegou o lote de novembro em <code>faturas_csv/lote_novo</code>. A tabela <code>faturas_importadas</code> tem só o lote inicial. Escreva a carga de forma que rodar duas vezes não duplique faturas.", solucao:`tipar(ler_csv(caminho_novo)).createOrReplaceTempView("lote_faturas")
+
+spark.sql("""
+MERGE INTO faturas_importadas AS destino
+USING lote_faturas AS origem
+ON destino.id_fatura = origem.id_fatura
+WHEN MATCHED THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *
+""")`, explic:"Na primeira execução o comando insere o lote. Na segunda, encontra as mesmas chaves e só atualiza: o total de linhas não muda. Confira com <code>SELECT count(*), count(DISTINCT id_fatura) FROM faturas_importadas</code>: os dois números têm de ser iguais."},
+ leve:["Schema declarado; conversão com try_.","Toda carga precisa rodar duas vezes sem duplicar.","Clustering na coluna de filtro; manutenção automática quando disponível."]},
+6:{tempo:"50 min", objetivos:["Escrever um cliente de API com timeout, retentativa e ritmo.","Gravar o bruto por lote e retomar de onde parou.","Dimensionar threads pelo limite da API."],
+ conceitos:[{t:"O desenho que não perde trabalho", ps:["Uma extração de API falha por motivos que não dependem de você: a rede oscila, o fornecedor limita, o token expira. O desenho correto assume a falha e garante que ela custe pouco.","São quatro peças. Um <b>cliente</b> que sabe esperar e tentar de novo. Uma <b>tabela bruta</b> que recebe a resposta como veio, a cada lote de páginas. Uma etapa de <b>interpretação</b> com Spark, separada. E uma <b>marca d'água</b>, para pedir só o que mudou."], fig:{src:"api_fluxo", alt:"API, cliente, tabela bruta e tabela limpa em sequência, com setas de retomada e de incremental", leg:"As duas setas curvas são o que transforma uma extração frágil em rotina."}}],
+ licoes:{2:{passos:["Antes de começar, consulte na tabela bruta a maior página já gravada para esta execução.","Busque as páginas seguintes em lotes de dez.","Ao fim de cada lote, grave o texto das respostas com a página e a hora.","Se cair, a próxima execução repete o passo 1 e continua."], conferir:"Simule a queda: interrompa na página 20 e rode de novo. A mensagem deve dizer 20 já gravadas, 20 a buscar."},
+  3:{fig:{src:"api_threads", alt:"Barras de tempo para 1, 2 e 8 threads com o mínimo teórico marcado", leg:"A linha tracejada é o limite físico imposto pela API. Passar dela só gera recusa."}}},
+ exercicio:{t:"O fornecedor baixou o limite", enunciado:"O limite caiu para 5 requisições por segundo e a extração tem 40 páginas. Qual o tempo mínimo teórico? Meça com 1, 2 e 4 threads usando <code>ApiFalsa(limite_por_seg=5)</code>. O que você configuraria?", solucao:`class Ritmo:
+    """Garante um intervalo mínimo entre requisições, somando todas as threads."""
+    def __init__(self, por_segundo):
+        self.intervalo = 1.0 / por_segundo
+        self.proxima = 0.0
+        self.trava = threading.Lock()
+
+    def aguardar(self):
+        with self.trava:
+            agora = time.time()
+            espera = max(0.0, self.proxima - agora)
+            self.proxima = max(agora, self.proxima) + self.intervalo
+        time.sleep(espera)`, explic:"O mínimo é 40 ÷ 5 = 8 s. Cada chamada leva 0,1 s, então uma thread sozinha já tenta 10 por segundo: todas as configurações batem no limite. No teste, 1, 2 e 4 threads levaram 10,5 s, 9,2 s e 8,9 s, com 14, 34 e 75 recusas. A saída é controlar o ritmo no cliente, um pouco abaixo do limite: 2 threads a 4,5 chamadas por segundo terminaram em 9,4 s com zero recusas."},
+ leve:["Timeout sempre; retentativa com espera; prazo total.","Grave o bruto por lote; interprete depois.","O limite é da API: controle o ritmo em vez de somar threads."]},
+7:{tempo:"50 min", objetivos:["Desenhar uma tabela gold no grão do painel.","Escolher entre Import, DirectQuery e composto para um relatório.","Configurar refresh incremental e provar que o filtro dobrou."],
+ conceitos:[{t:"Dois fatos, um calendário", ps:["O Power BI trabalha melhor com <b>fatos estreitos</b>, de poucas colunas numéricas, ligados a <b>dimensões pequenas</b>. Cada fato fica no seu grão: atendimento por dia, custo por mês.","Para mostrar custo e volume no mesmo visual, os dois fatos se ligam à mesma dimensão de calendário. O Power BI agrega cada fato separadamente e alinha pelo calendário. Nenhum join entre fatos, nenhuma multiplicação de linhas."], fig:{src:"estrela", alt:"Dimensão de calendário no topo ligada a dois fatos; uma linha cortada entre os fatos", leg:"O mesmo princípio do módulo 3, aplicado ao modelo do relatório."}}],
+ licoes:{0:{conferir:"Compare <code>SELECT count(*)</code> das duas tabelas. No teste com 600 mil chamadas, a gold ficou com 37.850 linhas."},
+  2:{fig:{src:"modos", alt:"Linha do tempo de 24 horas: Import com um pico às 6h, DirectQuery com barras das 8h às 18h", leg:"Ilustração do padrão de carga, não medição. No Import, o warehouse pode ficar desligado o resto do dia."}},
+  3:{fig:{src:"folding", alt:"Duas pistas: com WHERE o warehouse lê 7 dias; sem WHERE lê a tabela inteira", leg:"A espessura da seta de volta representa o volume transferido."}, passos:["Crie <code>RangeStart</code> e <code>RangeEnd</code> como parâmetros Data/Hora.","Conecte na tabela gold pelo conector do Databricks.","Imediatamente depois da navegação, adicione o filtro com início inclusivo e fim exclusivo.","Defina a política: quanto arquivar e quanto atualizar.","Publique, rode um refresh e leia o SQL no Query History do Databricks."]}},
+ exercicio:{t:"Gold de inadimplência", enunciado:"O financeiro quer um painel com valor faturado, valor em atraso e percentual em atraso, por mês de emissão e segmento de cliente. Crie a tabela <code>gold_inadimplencia_mensal</code> no grão certo, só com valores somáveis.", solucao:`CREATE OR REPLACE TABLE gold_inadimplencia_mensal AS
+SELECT date_trunc('MONTH', f.dt_emissao) AS mes_emissao,
+       cl.segmento,
+       count(*)     AS faturas,
+       sum(f.valor) AS valor_faturado,
+       sum(CASE WHEN f.status = 'atrasada' THEN f.valor ELSE 0 END) AS valor_atrasado
+FROM faturas f
+JOIN clientes cl ON cl.id_cliente = f.id_cliente
+GROUP BY date_trunc('MONTH', f.dt_emissao), cl.segmento`, explic:"O percentual não é guardado. No Power BI ele vira a medida <code>DIVIDE(SUM(valor_atrasado), SUM(valor_faturado))</code>, correta em qualquer agrupamento. Aqui o join é seguro: <code>clientes</code> tem uma linha por cliente."},
+ leve:["Gold no grão do painel, com somas e contagens.","Import ou DirectQuery se decide por relatório.","Folding se confere no Query History."]},
+8:{tempo:"40 min", objetivos:["Explicar o que é DBU e o que faz o custo subir.","Rodar as consultas de custo, fila e desperdício.","Conduzir a rotina semanal de 30 minutos."],
+ conceitos:[{t:"Você paga pelo relógio, não pela query", ps:["DBU é uma unidade de capacidade de processamento por hora. Cada tipo de compute tem um preço por DBU, e o tamanho do compute define quantas DBUs ele consome por hora ligado.","Daí vêm as duas alavancas de custo: <b>quanto tempo fica ligado</b> e <b>qual o tamanho</b>. Query mais leve ajuda porque termina antes e permite compute menor. Mas um cluster que não desliga cobra a noite inteira, com ou sem query."], fig:{src:"custo_tempo", alt:"Duas linhas do tempo de 8h às 20h: sem auto-encerramento, longos blocos ociosos; com ele, blocos curtos", leg:"Ilustração. A consulta da seção de clusters mostra o valor real de auto-encerramento e a CPU média de cada cluster."}}],
+ licoes:{1:{passos:["<code>system.billing.usage</code> registra, por recurso e período de uso, a quantidade de DBUs consumida.","<code>system.billing.list_prices</code> tem o preço de cada SKU e o período em que valeu.","O join casa SKU, nuvem e unidade, e escolhe o preço vigente na hora do uso.","Multiplicar quantidade por preço dá o custo a preço de lista."], conferir:"Compare a ordem de grandeza com a fatura. O valor aqui não inclui desconto de contrato nem o custo das máquinas na nuvem."},
+  2:{conferir:"Cruze as horas de maior fila com a agenda de refresh do Power BI e dos jobs. Normalmente coincidem."}},
+ exercicio:{t:"Ache os clusters que não desligam", enunciado:"Rode a consulta e responda: quais clusters all-purpose mais consumiram em 30 dias, quem é o dono e qual o tempo de auto-encerramento de cada um?", code:`WITH clusters AS (
+  SELECT workspace_id, cluster_id,
+         max_by(cluster_name, change_time)             AS cluster_name,
+         max_by(owned_by, change_time)                 AS dono,
+         max_by(auto_termination_minutes, change_time) AS auto_encerramento_min
+  FROM system.compute.clusters
+  GROUP BY workspace_id, cluster_id
+)
+SELECT c.cluster_name, c.dono, c.auto_encerramento_min,
+       round(sum(u.usage_quantity), 1) AS dbus_30d
+FROM system.billing.usage u
+LEFT JOIN clusters c
+       ON c.workspace_id = u.workspace_id AND c.cluster_id = u.usage_metadata.cluster_id
+WHERE u.billing_origin_product = 'ALL_PURPOSE'
+  AND u.usage_date >= current_date() - INTERVAL 30 DAYS
+GROUP BY c.cluster_name, c.dono, c.auto_encerramento_min
+ORDER BY dbus_30d DESC
+LIMIT 20`, explic:"<code>system.compute.clusters</code> guarda o histórico de configuração, com várias linhas por cluster; <code>max_by(..., change_time)</code> pega a mais recente. Auto-encerramento nulo, zero ou muito alto indica cluster que não desliga sozinho. Leve a lista ao administrador com a proposta de política."},
+ leve:["Custo = tempo ligado × tamanho × preço do tipo de compute.","Fila por hora mostra onde reescalonar.","Dez linhas acompanhadas toda semana valem mais que uma força-tarefa."]},
+9:{tempo:"50 min", objetivos:["Escrever uma rotina incremental, idempotente e parametrizada.","Escolher entre view, materialized view e tabela com job.","Publicar uma tabela com conferência, documentação e handover."],
+ conceitos:[{t:"Autonomia com camadas", ps:["O time de dados entrega a camada limpa: uma linha por evento, tipada e sem duplicatas. A área constrói sobre ela as tabelas <b>prontas</b>, no grão dos seus indicadores, com as suas regras de negócio.","Analistas e relatórios leem só a camada pronta. É isso que mantém as consultas leves sem depender da disciplina de cada pessoa."], fig:{src:"camadas", alt:"Bronze, silver e gold em sequência; o consumo lê a gold; seta cortada do consumo para a bronze", leg:"Permissão de leitura só na gold transforma boa prática em regra."}}],
+ licoes:{1:{passos:["Calcule a janela: da data base para trás, o número de dias pedido.","Use a mesma condição nos dois lugares: no <code>REPLACE WHERE</code> e no <code>WHERE</code> da leitura.","Rode a conferência. Se falhar, o job falha e o alerta dispara."], conferir:"Rode duas vezes com os mesmos parâmetros. O total de chamadas da gold não pode mudar."},
+  3:{fig:{src:"agenda", alt:"Linha do tempo: carga limpa às 5h, job da gold às 6h30, refresh às 7h30, uso às 8h", leg:"Horários de exemplo. O que importa é a ordem e a folga entre as etapas."}}},
+ exercicio:{t:"Publique uma tabela de verdade", enunciado:"Escolha um indicador da sua área que hoje é calculado direto da tabela de detalhe. Defina o grão, escreva a consulta da gold com somas e contagens, a conferência de fim de rotina e o handover.", solucao:`-- Conferência: falha se a gold divergir da origem
+SELECT (SELECT count(*) FROM chamadas)                     AS chamadas_origem,
+       (SELECT sum(chamadas) FROM gold_atendimento_diario) AS chamadas_gold,
+       (SELECT max(data_ref) FROM chamadas)                AS ultima_data_origem,
+       (SELECT max(data_ref) FROM gold_atendimento_diario) AS ultima_data_gold`, explic:"Use esta conferência como modelo: um total que precisa bater e uma data que precisa estar em dia. No notebook, dois <code>assert</code> sobre esse resultado fazem o job falhar quando algo diverge. O modelo de handover está na última lição."},
+ leve:["Poucas tabelas prontas, documentadas, com dono.","Rotina idempotente em Job, com conferência e alerta.","A rotina roda quando o dono está de férias."]}
+};
+
+const TRILHAS = {
+ sql:{resumo:"Para quem vive no editor SQL ou no DBeaver. O foco é escrever consultas que leem pouco e não erram em join, e saber consumir tabelas prontas.", porque:{0:"Entender por que sua consulta espera em fila.",1:"Aprender a ler o que a consulta fez antes de mexer nela.",2:"O maior ganho imediato: colunas e filtros.",3:"Onde consulta SQL costuma dar número errado.",9:"Saber pedir, usar e manter tabelas gold."}},
+ nb:{resumo:"Para quem usa PySpark ou Pandas. Além do SQL, o foco é o driver, as cargas e as extrações por API.", porque:{0:"Entender por que um notebook pode travar o dos colegas.",1:"Spark UI e planos: a base para todo o resto.",2:"Vale igual para DataFrame e para SQL.",3:"Shuffle é o que domina o tempo dos seus jobs.",4:"O módulo central desta trilha: driver, ações, UDF.",5:"Suas cargas definem o custo de todo mundo que lê.",6:"Extração por API é onde mais se queima cluster ocioso."}},
+ pbi:{resumo:"Para quem constrói modelos e relatórios. O foco é o que o relatório pede ao warehouse e como reduzir isso na fonte.", porque:{0:"Refresh no warehouse errado é causa comum de fila.",1:"Query History é onde você vê o SQL que o Power BI gerou.",2:"Cada coluna do modelo é lida a cada refresh.",7:"O módulo central desta trilha: gold, modos e refresh incremental.",9:"Relatório bom depende de tabela gold com dono."}},
+ dono:{resumo:"Para quem mantém tabelas e rotinas da área. A trilha completa, na ordem: entender, ler menos, juntar certo, carregar bem, servir o BI, medir custo e sustentar.", porque:{0:"Você vai defender estas regras para a área.",1:"Diagnóstico é a sua ferramenta de suporte aos colegas.",2:"Base de qualquer revisão de consulta.",3:"Os erros de número que chegam até você nascem aqui.",4:"Para revisar os notebooks da área.",5:"Suas tabelas: como carregar sem recarregar.",6:"Suas extrações: como não segurar cluster.",7:"Suas tabelas gold alimentam os relatórios.",8:"A rotina semanal de custos é sua.",9:"Fecha a trilha: rotina, conferência, handover."}}
+};
+
+const GLOSSARIO = [
+ ["Ação","Operação que pede um resultado ao Spark (count, collect, display, write). Cada ação executa o plano inteiro."],
+ ["All-purpose","Cluster interativo, feito para exploração em notebook. Cobra enquanto está ligado."],
+ ["AQE","Execução adaptativa: o Spark ajusta o plano durante a execução, com base no que já mediu. Ligada por padrão."],
+ ["Broadcast","Estratégia de join em que a tabela pequena é enviada inteira a cada executor, evitando o shuffle da grande."],
+ ["Clustering (liquid)","Organização física da tabela pelas colunas escolhidas em CLUSTER BY. Permite pular arquivos em filtros por essas colunas."],
+ ["DBU","Unidade de capacidade de processamento por hora, base da cobrança do Databricks."],
+ ["Driver","Nó único que coordena a execução e recebe os resultados. É compartilhado pelos notebooks do cluster."],
+ ["Executor","Máquina que lê, filtra, junta e agrega os dados, em paralelo com as outras."],
+ ["Fan-out","Multiplicação de linhas num join em que a chave se repete dos dois lados."],
+ ["Gold, silver, bronze","Camadas de dados: bruta como chegou (bronze), limpa e tipada (silver), pronta no grão do indicador (gold)."],
+ ["Grão","O que uma linha da tabela representa: uma chamada, uma fatura, um dia por fila."],
+ ["Idempotente","Rotina que pode rodar duas vezes com o mesmo resultado, sem duplicar."],
+ ["Job","Execução agendada, em compute que liga, roda e desliga."],
+ ["Marca d'água","Maior data de carga já processada. A carga seguinte lê só o que vem depois dela."],
+ ["Query folding","Tradução dos passos do Power Query em SQL executado na fonte. Sem ele, o filtro roda no Power BI."],
+ ["Query Profile","Tela do Databricks com as métricas de uma query executada em SQL warehouse."],
+ ["Salto de arquivos (data skipping)","Descarte de arquivos inteiros pelo mínimo e máximo de cada coluna, sem abri-los."],
+ ["Serverless","Compute gerenciado pela Databricks, que liga e desliga sozinho conforme a demanda."],
+ ["Shuffle","Redistribuição de linhas entre executores, exigida por JOIN, GROUP BY, DISTINCT e janelas."],
+ ["Skew","Chave que concentra muitas linhas e sobrecarrega uma única tarefa do shuffle."],
+ ["SQL warehouse","Compute feito para SQL e BI: editor SQL, Power BI, DBeaver."],
+ ["UDF","Função definida pelo usuário. Em Python, processa fora do motor, linha a linha."]
+];
+const CHAVE = "trilha-otimizacao-v1";
+const estado = {perfil: "dono", feitos: [], quiz: {}};
+try { const s = localStorage.getItem(CHAVE); if (s) Object.assign(estado, JSON.parse(s)); } catch (e) {}
+if (!PERFIS.find(p => p.id === estado.perfil)) estado.perfil = "dono";
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
+
+function h(tag, attrs, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "html") e.innerHTML = v;
+    else if (k === "on") for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const f of filhos.flat()) if (f !== null && f !== undefined && f !== false) e.append(f.nodeType ? f : document.createTextNode(f));
+  return e;
+}
+const dois = n => String(n).padStart(2, "0");
+const perfilAtual = () => PERFIS.find(p => p.id === estado.perfil);
+const fora = (href, txt, cls) => h("a", {href, target: "_blank", rel: "noopener", class: cls || null}, txt);
+
+function blocoCodigo(c, classe) {
+  const pre = h("pre", {tabindex: "0"});
+  c.code.split("\n").forEach((linha, i, arr) => {
+    const t = linha.trimStart();
+    const comentario = t.startsWith("--") || t.startsWith("# ") || t === "#";
+    pre.append(comentario ? h("span", {class: "c"}, linha) : document.createTextNode(linha));
+    if (i < arr.length - 1) pre.append("\n");
+  });
+  const botao = h("button", {class: "copiar", type: "button", on: {click: () => {
+    const fim = txt => { botao.textContent = txt; setTimeout(() => { botao.textContent = "Copiar"; }, 1600); };
+    try { navigator.clipboard.writeText(c.code).then(() => fim("Copiado"), () => fim("Selecione o texto")); }
+    catch (e) { fim("Selecione o texto"); }
+  }}}, "Copiar");
+  return h("div", {class: "bloco " + (classe || "")}, h("header", {}, h("span", {}, c.rot), botao), pre);
+}
+function tabela(t) {
+  return h("div", {class: "rolagem"}, h("table", {},
+    h("thead", {}, h("tr", {}, t.cab.map(c => h("th", {scope: "col"}, c)))),
+    h("tbody", {}, t.lin.map(l => h("tr", {}, l.map(c => h("td", {}, c)))))));
+}
+function figura(f) {
+  return f && h("figure", {}, h("img", {src: "img/" + f.src + ".svg", alt: f.alt, loading: "lazy"}), h("figcaption", {html: f.leg}));
+}
+function faixaCustos(ativos) {
+  return h("div", {class: "custos"}, CUSTOS.map(c =>
+    h("div", {class: "custo" + (ativos.includes(c.id) ? " ativo" : "")}, h("b", {}, c.nome), h("span", {}, c.desc))));
+}
+
+function licao(l, x) {
+  x = x || {};
+  return h("section", {class: "licao"},
+    h("h3", {}, l.t),
+    l.p && h("p", {html: l.p}),
+    (l.antes && l.depois) && h("div", {class: "par"}, blocoCodigo(l.antes, "antes"), blocoCodigo(l.depois, "depois")),
+    l.code && blocoCodigo(l.code),
+    figura(x.fig),
+    l.tabela && tabela(l.tabela),
+    l.lista && h("ul", {class: "pontos"}, l.lista.map(i => h("li", {html: i}))),
+    l.porque && h("div", {class: "porque"}, h("b", {}, "Por quê"), h("p", {html: l.porque})),
+    x.passos && h("div", {class: "passos"}, h("b", {class: "r"}, "Passo a passo"), h("ol", {}, x.passos.map(i => h("li", {html: i})))),
+    x.conferir && h("div", {class: "conferir"}, h("b", {class: "r"}, "Como conferir"), h("p", {html: x.conferir})),
+    l.nota && h("div", {class: "nota", html: l.nota}));
+}
+
+function pergunta(m, i) {
+  const q = m.quiz[i], chave = m.n + "-" + i;
+  const ordem = q.o.map((_, k) => k).sort((a, b) => ((a * 7 + i * 3 + m.n) % q.o.length) - ((b * 7 + i * 3 + m.n) % q.o.length));
+  const caixa = h("div", {class: "pergunta"});
+  function pinta() {
+    const dada = estado.quiz[chave];
+    const respondida = dada !== undefined && dada !== null;
+    caixa.replaceChildren(
+      h("p", {class: "q"}, (i + 1) + ". " + q.q),
+      h("div", {class: "opcoes"}, ordem.map(k => h("button", {
+        type: "button", disabled: respondida,
+        class: "opcao" + (respondida && k === q.c ? " certa" : "") + (respondida && k === dada && k !== q.c ? " errada" : ""),
+        on: {click: () => { estado.quiz[chave] = k; salvar(); pinta(); }}
+      }, q.o[k]))),
+      h("p", {class: "resposta" + (respondida ? " mostra" : ""), role: "status"},
+        respondida && h("b", {class: dada === q.c ? "v" : "x"}, dada === q.c ? "Certo. " : "Ainda não. "),
+        respondida && q.e));
+  }
+  pinta();
+  return caixa;
+}
+
+function exercicio(e) {
+  return e && h("section", {}, h("h2", {}, "Exercício"), h("div", {class: "exercicio"},
+    h("h3", {}, e.t), h("p", {html: e.enunciado}),
+    e.code && blocoCodigo({rot: "Ponto de partida", code: e.code}),
+    h("details", {}, h("summary", {}, "Ver a solução comentada"),
+      e.solucao && blocoCodigo({rot: "Solução", code: e.solucao}, "depois"),
+      h("p", {html: e.explic}),
+      e.tabela && tabela(e.tabela))));
+}
+
+function vistaModulo(n) {
+  const m = MODULOS[n], x = EXTRAS[n] || {}, p = perfilAtual(), naTrilha = p.trilha.includes(n);
+  const feito = estado.feitos.includes(n);
+  const ant = MODULOS[n - 1], prox = MODULOS[n + 1];
+  const marcar = h("button", {type: "button", class: "btn" + (feito ? " feito" : ""), on: {click: () => {
+    if (estado.feitos.includes(n)) estado.feitos = estado.feitos.filter(v => v !== n); else estado.feitos.push(n);
+    salvar(); desenha(true);
+  }}}, feito ? "Concluído ✓ (desmarcar)" : "Marcar módulo como concluído");
+  return [
+    h("p", {class: "olho"}, "Módulo " + dois(n) + (naTrilha ? "" : " · fora da trilha do perfil " + p.nome)),
+    h("h1", {tabindex: "-1", id: "titulo"}, m.titulo),
+    h("p", {class: "abre"}, m.abre),
+    h("div", {class: "chips"},
+      m.nb ? fora(nbUrl(m.nb), ["notebook ", h("b", {}, m.nb)], "chip") : h("span", {class: "chip"}, "módulo conceitual, sem notebook"),
+      x.tempo && h("span", {class: "chip"}, "leitura e prática: cerca de ", h("b", {}, x.tempo)),
+      fora(PDF, "guia em PDF", "chip")),
+    x.objetivos && h("div", {class: "metas"}, h("b", {class: "r"}, "Ao final você consegue"), h("ul", {}, x.objetivos.map(o => h("li", {}, o)))),
+    faixaCustos(m.custos),
+    h("p", {class: "custos-leg"}, "Em destaque: os pontos de custo que este módulo ataca."),
+    (x.conceitos || []).map(c => h("section", {class: "conceito"}, h("h2", {}, c.t), c.ps.map(t => h("p", {html: t})), figura(c.fig))),
+    h("h2", {}, "Lições"),
+    m.licoes.map((l, i) => licao(l, (x.licoes || {})[i])),
+    exercicio(x.exercicio),
+    h("section", {class: "quiz"}, h("h2", {}, "Confira o que ficou"),
+      m.quiz.map((_, i) => pergunta(m, i)),
+      h("p", {}, h("button", {type: "button", class: "copiar", on: {click: () => {
+        m.quiz.forEach((_, i) => { delete estado.quiz[n + "-" + i]; }); salvar(); desenha(true);
+      }}}, "Refazer as perguntas deste módulo"))),
+    x.leve && h("div", {class: "leve"}, h("b", {class: "r"}, "Para levar"), h("ul", {}, x.leve.map(i => h("li", {}, i)))),
+    h("div", {class: "rodape-mod"}, marcar,
+      h("span", {}, ant && h("a", {class: "btn sec", href: "#modulo-" + ant.n}, "← " + dois(ant.n)), " ",
+        prox ? h("a", {class: "btn sec", href: "#modulo-" + prox.n}, dois(prox.n) + " " + prox.titulo + " →")
+             : h("a", {class: "btn sec", href: "#cola"}, "Cola rápida →")))
+  ];
+}
+
+function rota_(p) {
+  return h("ol", {class: "rota"}, p.trilha.map(n => {
+    const m = MODULOS[n], x = EXTRAS[n] || {}, ok = estado.feitos.includes(n);
+    return h("li", {class: ok ? "ok" : ""}, h("span", {class: "bola", "aria-hidden": "true"}, ok ? "✓" : dois(n)),
+      h("a", {class: "cx", href: "#modulo-" + n},
+        h("span", {class: "tt"}, m.titulo),
+        h("span", {class: "pq"}, TRILHAS[p.id].porque[n]),
+        h("span", {class: "mt"}, (x.tempo ? "cerca de " + x.tempo : "") + (m.nb ? " · " + m.nb : "") + (ok ? " · concluído" : ""))));
+  }));
+}
+
+function seletorPerfil(p) {
+  return h("div", {class: "cartoes"}, PERFIS.map(x => h("div", {class: "cartao"},
+    h("h3", {}, x.nome), h("p", {}, x.desc), h("p", {class: "seq"}, "Módulos " + x.trilha.map(dois).join(" → ")),
+    h("button", {type: "button", class: "btn" + (x.id === p.id ? " feito" : " sec"), on: {click: () => { estado.perfil = x.id; salvar(); desenha(true); }}},
+      x.id === p.id ? "Perfil selecionado" : "Usar este perfil"))));
+}
+
+function vistaTrilha() {
+  const p = perfilAtual();
+  const minutos = p.trilha.reduce((a, n) => a + parseInt((EXTRAS[n] || {}).tempo || "0", 10), 0);
+  return [
+    h("p", {class: "olho"}, "Roteiro do perfil"),
+    h("h1", {tabindex: "-1", id: "titulo"}, "Sua trilha: " + p.nome),
+    h("p", {class: "abre"}, TRILHAS[p.id].resumo),
+    h("div", {class: "chips"}, h("span", {class: "chip"}, h("b", {}, p.trilha.length), " módulos"),
+      h("span", {class: "chip"}, "cerca de ", h("b", {}, Math.floor(minutos / 60) + " h " + dois(minutos % 60) + " min"), " de leitura e prática (estimativa)")),
+    h("h2", {}, "A ordem e o motivo de cada parada"),
+    rota_(p),
+    h("h2", {}, "Como estudar cada módulo"),
+    h("ol", {class: "pontos"},
+      h("li", {}, "Leia o conceito e olhe o diagrama antes do código."),
+      h("li", {}, "Em cada lição, compare o Antes e o Depois e leia o Por quê."),
+      h("li", {}, "Abra o notebook do módulo no Databricks e rode as células: os tempos e planos são do seu ambiente."),
+      h("li", {}, "Faça o exercício antes de abrir a solução."),
+      h("li", {}, "Responda as três perguntas e marque o módulo como concluído.")),
+    h("h2", {}, "Trocar de perfil"),
+    seletorPerfil(p)
+  ];
+}
+
+function vistaInicio() {
+  const p = perfilAtual();
+  return [
+    h("p", {class: "olho"}, "Treinamento"),
+    h("h1", {tabindex: "-1", id: "titulo"}, "Trilha de otimização de queries"),
+    h("p", {class: "abre"}, "Dez módulos para escrever consultas, notebooks, cargas e relatórios que pesam menos num cluster disputado. Cada módulo traz o conceito com diagrama, lições com o jeito comum e o jeito corrigido, o motivo, como conferir, um exercício e um quiz."),
+    figura({src: "custos", alt: "Os quatro pontos de custo de uma query", leg: "O mapa do treinamento: toda otimização reduz leitura, shuffle, uso do driver ou tempo ocioso."}),
+    h("h2", {}, "O material"),
+    h("div", {class: "cartoes"},
+      h("div", {class: "cartao"}, h("h3", {}, "Esta trilha"), h("p", {}, "Conceitos, lições, exercícios e quizzes, com progresso salvo neste navegador."), h("a", {href: "#trilha"}, "Ver o roteiro do seu perfil")),
+      h("div", {class: "cartao"}, h("h3", {}, "Os notebooks"), h("p", {}, "Onze notebooks Databricks. Dois criam a base sintética (_comum e 00_setup_dados); nove acompanham os módulos."), fora(REPO + "/tree/main/notebooks", "Abrir a pasta no GitHub")),
+      h("div", {class: "cartao"}, h("h3", {}, "O guia em PDF"), h("p", {}, "A referência completa, com fontes e com o que foi e não foi verificado."), fora(PDF, "Abrir o PDF"))),
+    h("h2", {}, "Comece pela base de dados"),
+    h("ol", {class: "pontos"},
+      h("li", {html: "Importe a pasta <code>notebooks</code> no seu workspace Databricks."}),
+      h("li", {html: "Abra <code>00_setup_dados</code>, ajuste os widgets <code>catalogo</code> e <code>esquema</code> e rode tudo. Ele chama <code>_comum</code> e cria as tabelas de chamadas, clientes, faturas, custos e RH."}),
+      h("li", {}, "Volte aqui e siga o roteiro do seu perfil.")),
+    h("div", {class: "chips"}, fora(nbUrl("_comum"), ["notebook ", h("b", {}, "_comum")], "chip"), fora(nbUrl("00_setup_dados"), ["notebook ", h("b", {}, "00_setup_dados")], "chip")),
+    h("h2", {}, "Escolha seu perfil"),
+    seletorPerfil(p),
+    h("h2", {}, "Sua trilha: " + p.nome),
+    rota_(p)
+  ];
+}
+
+function vistaCola() {
+  return [
+    h("p", {class: "olho"}, "Para deixar aberta ao lado do editor"),
+    h("h1", {tabindex: "-1", id: "titulo"}, "Cola rápida"),
+    h("p", {class: "abre"}, "As trocas que mais reduzem custo, dois checklists e uma tabela de sintomas."),
+    h("h2", {}, "Em vez de, prefira"),
+    tabela({cab: ["Em vez de", "Prefira"], lin: COLA.trocas}),
+    h("h2", {}, "Antes de rodar uma consulta"),
+    h("ul", {class: "check"}, COLA.antesConsulta.map(i => h("li", {}, i))),
+    h("h2", {}, "Antes de publicar uma tabela para a área"),
+    h("ul", {class: "check"}, COLA.antesTabela.map(i => h("li", {}, i))),
+    h("h2", {}, "Sintoma, causa provável, módulo"),
+    tabela({cab: ["Sintoma", "Causa provável", "Módulo"], lin: COLA.sintomas})
+  ];
+}
+
+function vistaGlossario() {
+  return [
+    h("p", {class: "olho"}, "Vocabulário"),
+    h("h1", {tabindex: "-1", id: "titulo"}, "Glossário"),
+    h("p", {class: "abre"}, "Os termos usados na trilha, em uma frase cada."),
+    h("dl", {class: "glos"}, GLOSSARIO.map(([t, d]) => [h("dt", {}, t), h("dd", {}, d)]))
+  ];
+}
+
+function rota() {
+  const hsh = (location.hash || "#inicio").slice(1);
+  const m = /^modulo-(\d)$/.exec(hsh);
+  if (m && MODULOS[+m[1]]) return {tipo: "modulo", n: +m[1], id: hsh};
+  if (["cola", "trilha", "glossario"].includes(hsh)) return {tipo: hsh, id: hsh};
+  return {tipo: "inicio", id: "inicio"};
+}
+
+function desenhaLateral(r) {
+  const p = perfilAtual();
+  document.getElementById("perfis").replaceChildren(...PERFIS.map(x => h("button", {
+    type: "button", class: "perfil", "aria-pressed": String(x.id === p.id), title: x.desc,
+    on: {click: () => { estado.perfil = x.id; salvar(); desenha(true); }}}, x.nome)));
+  const feitosTrilha = p.trilha.filter(n => estado.feitos.includes(n)).length;
+  document.getElementById("barra").style.width = Math.round(100 * feitosTrilha / p.trilha.length) + "%";
+  document.getElementById("barra-txt").textContent = feitosTrilha + " de " + p.trilha.length + " módulos da trilha concluídos";
+  const item = (id, n, txt, fora_, ok) => h("li", {class: fora_ ? "fora" : ""}, h("a", {href: "#" + id, "aria-current": r.id === id ? "page" : null},
+    h("span", {class: "n"}, n), h("span", {}, txt), h("span", {class: "ok", "aria-label": ok ? "concluído" : null}, ok ? "✓" : "")));
+  document.getElementById("nav").replaceChildren(
+    item("inicio", "", "Início", false, false),
+    item("trilha", "", "Sua trilha", false, false),
+    ...MODULOS.map(m => item("modulo-" + m.n, dois(m.n), m.titulo, !p.trilha.includes(m.n), estado.feitos.includes(m.n))),
+    item("cola", "", "Cola rápida", false, false),
+    item("glossario", "", "Glossário", false, false));
+  document.getElementById("links").replaceChildren(fora(PDF, "Guia em PDF"), fora(REPO + "/tree/main/notebooks", "Notebooks no GitHub"), fora(REPO, "Repositório"));
+}
+
+const TITULOS = {cola: "Cola rápida", trilha: "Sua trilha", glossario: "Glossário"};
+function desenha(manterRolagem) {
+  const r = rota();
+  desenhaLateral(r);
+  const vista = document.getElementById("vista");
+  const conteudo = r.tipo === "modulo" ? vistaModulo(r.n) : r.tipo === "cola" ? vistaCola() : r.tipo === "trilha" ? vistaTrilha() : r.tipo === "glossario" ? vistaGlossario() : vistaInicio();
+  vista.replaceChildren(...conteudo.flat(3).filter(Boolean));
+  document.title = (r.tipo === "modulo" ? dois(r.n) + " " + MODULOS[r.n].titulo + " · " : TITULOS[r.tipo] ? TITULOS[r.tipo] + " · " : "") + "Trilha de otimização de queries";
+  if (manterRolagem !== true) {
+    window.scrollTo(0, 0);
+    const atual = document.querySelector('.nav a[aria-current="page"]');
+    if (atual && atual.scrollIntoView && window.matchMedia("(max-width:860px)").matches) atual.scrollIntoView({inline: "center", block: "nearest"});
+  }
+}
+window.addEventListener("hashchange", () => desenha());
+desenha();
+</script>
+</body>
+</html>
